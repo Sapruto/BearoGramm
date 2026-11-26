@@ -6,7 +6,6 @@ export const useGetProfileByUser = (userUUID?: string) => {
     return useQuery({
         queryKey: queryKeys.profileByUser(userUUID ?? ''),
         queryFn: () => getProfileByUser(userUUID as string),
-        select: (data) => data.profile,
         enabled: !!userUUID,
         staleTime: 60_000,
     });

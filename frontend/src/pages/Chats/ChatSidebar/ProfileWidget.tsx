@@ -2,17 +2,18 @@ import ProfileTrigger from "../../../shared/components/ProfileCard/ProfileTrigge
 import { useGetMyProfile } from "../../../shared/hooks/profile/useGetMyProfile";
 
 const ProfileWidget = () => {
-    const { data, isLoading } = useGetMyProfile();
+    const { data } = useGetMyProfile();
     const profile = data?.profile;
+    const media = data?.media;
 
     return (
         <div className="bg-[#1a1a1d] border border-[#27272c] rounded-xl px-3 py-2.5 flex items-center gap-2.5">
             <div className="w-full flex items-center justify-between gap-5">
                 {profile ? (
-                    <ProfileTrigger profile={profile}>
+                    <ProfileTrigger profile={data}>
                         <button className="flex items-center gap-3 text-left flex-1 min-w-0 rounded-lg px-1.5 py-1.5 -mx-1.5 -my-1 hover:bg-[#242427] transition-colors cursor-pointer">
                             <img
-                                src={profile.avatar?.url ?? profile.avatar_url}
+                                src={media?.url}
                                 alt={profile.name}
                                 className="w-10 h-10 rounded-full object-cover shrink-0 bg-[#27272c]"
                             />

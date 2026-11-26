@@ -4,8 +4,7 @@ import { getColor } from 'colorthief';
 import { Camera } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../../../store/authStore';
-import type { Gender, Profile } from '../../api/profile';
-import { useUploadMedia } from '../../hooks/media/useUploadMedia';
+import type { Gender, GetProfileResponse, Profile } from '../../api/profile';
 import { useGetProfileByUser } from '../../hooks/profile/useGetProfileByUser';
 import { useUpdateProfile } from '../../hooks/profile/useUpdateProfile';
 import { ProfileCardSkeleton } from './ProfileCardSkeleton';
@@ -27,7 +26,7 @@ const fieldClass =
     '-mx-1.5 w-[calc(100%+0.75rem)] rounded-md bg-transparent px-1.5 py-0.5 outline-none transition-colors hover:bg-[#1f1f23] focus:bg-[#27272a] focus:ring-1 focus:ring-indigo-500';
 
 type ProfileCardProps = {
-    profile?: Profile;
+    profile?: GetProfileResponse;
     userUUID?: string;
 };
 
@@ -35,7 +34,6 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
     const myUUID = useAuthStore((state) => state.userUUID);
     const query = useGetProfileByUser(profileProp ? undefined : userUUID);
     const updateProfile = useUpdateProfile();
-    const uploadMedia = useUploadMedia('image');
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [nameDraft, setNameDraft] = useState<string | null>(null);
@@ -53,7 +51,8 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
         };
     }, [avatarDraft]);
 
-    const profile = profileProp ?? query.data;
+    const profile = profileProp?.profile ?? query.data?.profile;
+    const media = profileProp?.media ?? query.data?.media;
 
     if (!profileProp && query.isLoading) return <ProfileCardSkeleton />;
 
@@ -74,9 +73,9 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
     const isGenderDirty = genderDraft !== null && genderDraft !== profile.gender;
     const isBannerDirty = bannerDraft !== null && bannerDraft.toLowerCase() !== profile.banner_color.toLowerCase();
     const isDirty = isNameDirty || isBioDirty || isGenderDirty || isBannerDirty || avatarDraft !== null;
-    const isSaving = uploadMedia.isPending || updateProfile.isPending;
+    const isSaving =  updateProfile.isPending;
     const canSave = isDirty && trimmedName.length > 0 && !isSaving;
-    const hasError = uploadMedia.isError || updateProfile.isError;
+    const hasError = updateProfile.isError;
 
     return (
         <>
@@ -143,7 +142,7 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
                         className="group relative -mt-8 block h-16 w-16 rounded-full ring-4 ring-[#141416]"
                     >
                         <img
-                            src={avatarDraft?.previewUrl ?? profile.avatar_url}
+                            src={avatarDraft?.previewUrl ?? media?.url}
                             alt={profile.name}
                             className="h-full w-full rounded-full object-cover"
                         />
@@ -180,7 +179,7 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
                     </button>
                 ) : (
                     <img
-                        src={profile.avatar_url}
+                        src={media?.url}
                         alt={profile.name}
                         className="-mt-8 h-16 w-16 rounded-full object-cover ring-4 ring-[#141416]"
                     />
@@ -258,7 +257,6 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
                                     setGenderDraft(null);
                                     setBannerDraft(null);
                                     setAvatarDraft(null);
-                                    uploadMedia.reset();
                                     updateProfile.reset();
                                 }}
                                 disabled={isSaving}
@@ -270,13 +268,12 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
                                 type="button"
                                 onClick={async () => {
                                     try {
-                                        const media = avatarDraft ? await uploadMedia.mutateAsync(avatarDraft.file) : null;
                                         await updateProfile.mutateAsync({
                                             ...(isNameDirty && { name: trimmedName }),
                                             ...(isBioDirty && { bio: trimmedBio }),
                                             ...(isGenderDirty && { gender }),
                                             ...(isBannerDirty && { banner_color: bannerColor }),
-                                            ...(media && { avatar_url: media.castrated_url }),
+                                            ...(avatarDraft && { avatar_media: avatarDraft.file }),
                                         });
                                         setNameDraft(null);
                                         setBioDraft(null);

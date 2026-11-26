@@ -1,11 +1,11 @@
 import { apiClient } from "./client";
+import { createMultipartRequest, type MediaDTO } from "./media";
 
 export type Gender = 'bear' | 'male' | 'female' | 'ameba' | 'troll_face' | 'communist' | 'cock' | 'imperialist';
 
 export type Profile = {
     uuid: string;
     name: string;
-    avatar_url: string;
     banner_color: string;
     gender: Gender;
     bio: string;
@@ -15,8 +15,8 @@ export type Profile = {
 
 export type GetProfileResponse = {
     profile: Profile;
+    media: MediaDTO;
     username?: string;
-    email?: string;
 };
 
 export const getMyProfile = async (): Promise<GetProfileResponse> => {
@@ -26,7 +26,7 @@ export const getMyProfile = async (): Promise<GetProfileResponse> => {
 
 export type UpdateProfileRequest = {
     name?: string;
-    avatar_url?: string;
+    avatar_media?: File;
     banner_color?: string;
     gender?: string;
     bio?: string;
@@ -38,20 +38,15 @@ export type UpdateProfileRequest = {
 export type UpdateProfileResponse = {
     success: boolean;
     message: string;
-    profile: Profile;
+    profile: GetProfileResponse;
 };
 
-export const updateProfile = async (data: UpdateProfileRequest): Promise<UpdateProfileResponse> => {
-    const res = await apiClient.patch('/api/profile/me', data);
-    return res.data;
-};
+export const updateProfile = createMultipartRequest<UpdateProfileRequest, UpdateProfileResponse>(
+    '/api/profile/me',
+    'patch',
+);
 
-export type GetProfileByUserResponse = {
-    success: boolean;
-    profile: Profile;
-};
-
-export const getProfileByUser = async (userUUID: string): Promise<GetProfileByUserResponse> => {
+export const getProfileByUser = async (userUUID: string): Promise<GetProfileResponse> => {
     const res = await apiClient.get(`/api/profile/user/${userUUID}`);
     return res.data;
 };

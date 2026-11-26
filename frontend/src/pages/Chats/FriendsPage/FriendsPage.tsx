@@ -28,9 +28,9 @@ const toView = (item: FriendItemResponse): FriendView[] => {
         {
             id: item.user_uuid,
             status,
-            displayName: item.profile.name,
-            avatarUrl: item.profile.avatar_url,
-            bio: item.profile.bio,
+            displayName: item.profile.profile.name,
+            avatarUrl: item.profile.media.url,
+            bio: item.profile.profile.bio,
         },
     ];
 };

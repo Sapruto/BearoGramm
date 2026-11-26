@@ -1,6 +1,8 @@
 from random import choice
 from pathlib import Path
 from typing import Optional
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from src.core.logger import get_logger
 from src.core.paths import STATIC_ROOT
@@ -12,18 +14,28 @@ MEDIA_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp', '.tiff'}
 
 
 class AvatarRandomizer:
+    # TODO: make a system that mounts every folder (including nested ones)
     def __init__(
         self,
         media_service: Optional[MediaService] = None,
         avatars_dir: Optional[Path] = None,
     ):
+        self.__default_dir = (STATIC_ROOT / "default_avatars")
+
         self._media_service = media_service or get_media_service()
-        self.avatars_dir = avatars_dir or (STATIC_ROOT / "default_avatars")
+        self.avatars_dir = avatars_dir or self.__default_dir
+        if not self.avatars_dir:
+            raise ValueError("Dir is not exists")
+
         self._files = [
             f for f in self.avatars_dir.iterdir()
             if f.is_file() and f.suffix.lower() in MEDIA_EXTENSIONS
         ]
         self._avatar_uuids: list[str] = []
+
+    async def mount_to_app(self, app: FastAPI):
+        app.mount(str(self.avatars_dir), StaticFiles(directory=str(STATIC_ROOT / "default_avatars")),
+                  name="default_avatars")
 
     async def preload(self) -> None:
         uuids: list[str] = []
@@ -68,6 +80,11 @@ def set_avatar_randomizer(randomizer: AvatarRandomizer) -> None:
 
 
 async def setup_avatar_randomizer() -> None:
-    randomizer = AvatarRandomizer()
-    await randomizer.preload()
-    set_avatar_randomizer(randomizer)
+    global _avatar_randomizer
+    _avatar_randomizer = AvatarRandomizer()
+    await _avatar_randomizer.preload()
+    set_avatar_randomizer(_avatar_randomizer)
+
+async def mount_to_app_default_avatars(app: FastAPI) -> None:
+    global _avatar_randomizer
+    await _avatar_randomizer.mount_to_app(app)

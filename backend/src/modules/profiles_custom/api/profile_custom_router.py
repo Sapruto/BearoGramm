@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, status, Form, File, UploadFile
 
 from src.core.logger import get_logger
 from src.modules.user.api.routers.login_required import get_current_user_depends
@@ -19,12 +21,33 @@ from ..models.dto.profile_custom_responses import (
     GetProfileResponse,
     UpdateProfileResponse,
 )
+from ..models.enums import Gender
 
 logger = get_logger(__name__)
 
 profile_custom_router = APIRouter(
     prefix="/api/profile", tags=["profile"]
 )
+
+
+async def get_update_profile_request(
+    name: Optional[str] = Form(None),
+    avatar_media: Optional[UploadFile] = File(None),
+    banner_color: Optional[str] = Form(None),
+    gender: Optional[Gender] = Form(None),
+    bio: Optional[str] = Form(None),
+    email: Optional[str] = Form(None),
+    username: Optional[str] = Form(None),
+) -> UpdateProfileRequest:
+    return UpdateProfileRequest(
+        name=name,
+        avatar_media=avatar_media,
+        banner_color=banner_color,
+        gender=gender,
+        bio=bio,
+        email=email,
+        username=username,
+    )
 
 
 @profile_custom_router.get("/me", response_model=GetProfileResponse)
@@ -45,8 +68,8 @@ async def me(
 
 
 @profile_custom_router.patch("/me", response_model=UpdateProfileResponse)
-async def me(
-    request: UpdateProfileRequest,
+async def update_me(
+    request: UpdateProfileRequest = Depends(get_update_profile_request),
     current_user=Depends(get_current_user_depends()),
     service: ProfileCustomService = Depends(get_profile_custom_service),
 ) -> UpdateProfileResponse:
@@ -100,10 +123,10 @@ async def get_profile_by_user(
     service: ProfileCustomService = Depends(get_profile_custom_service),
 ) -> GetProfileResponse:
     try:
-        profile = await service.get(user_uuid=user_uuid)
-        if not profile:
+        response = await service.get_me_profile_response(user_uuid=user_uuid)
+        if not response:
             return GetProfileResponse(success=False)
-        return GetProfileResponse(success=True, profile=profile)
+        return response
     except Exception:
         logger.exception("Failed to get profile by user")
         raise HTTPException(

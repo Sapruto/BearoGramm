@@ -71,7 +71,7 @@ class MediaService:
         return True
 
     async def _get_or_raise(self, media_uuid: str) -> MediaEntity:
-        entity = await self._repository.get(SqlQuery[MediaFields](field=MediaFields.UUID, value=media_uuid))
+        entity = await self._repository.get(SqlQuery[MediaFields]().add_filter(field=MediaFields.UUID, value=media_uuid))
 
         if not entity:
             raise NotFoundError(f"Media not found: {media_uuid}")

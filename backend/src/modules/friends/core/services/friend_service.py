@@ -241,7 +241,7 @@ class FriendService:
             )
             uuids.append(other_uuid)
 
-        profiles_by_uuid = await self._profile_service.get_by_user_uuids(list(uuids))
+        profiles_by_uuid = await self._profile_service.get_responses_by_user_uuids(list(uuids))
 
         items: List[FriendItemResponse] = [
             FriendItemResponse(

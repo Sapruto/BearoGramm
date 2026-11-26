@@ -3,6 +3,7 @@ from typing import List, Optional
 from datetime import datetime
 
 from src.modules.profiles_custom import ProfileCustomEntity
+from src.modules.profiles_custom.models.dto.profile_custom_responses import GetProfileResponse
 from ..enums import FriendStatus
 
 
@@ -11,7 +12,7 @@ class FriendItemResponse(BaseModel):
     status: FriendStatus
     is_initiator: bool
     created_at: datetime
-    profile: ProfileCustomEntity = ProfileCustomEntity()
+    profile: GetProfileResponse = ProfileCustomEntity()
 
 
 class FriendRequestResponse(BaseModel):

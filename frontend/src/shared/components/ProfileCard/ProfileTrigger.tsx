@@ -1,6 +1,6 @@
 import * as Popover from '@radix-ui/react-popover';
 import type { ReactNode } from 'react';
-import type { Profile } from '../../api/profile';
+import type { GetProfileResponse } from '../../api/profile';
 import { ProfileCard } from './ProfileCard';
 
 type ProfileTriggerProps = {
@@ -11,7 +11,7 @@ type ProfileTriggerProps = {
     align?: 'start' | 'center' | 'end';
     sideOffset?: number;
 } & (
-        | { profile: Profile; userUUID?: never }
+        | { profile: GetProfileResponse; userUUID?: never }
         | { userUUID: string; profile?: never }
     );
 

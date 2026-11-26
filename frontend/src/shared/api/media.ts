@@ -10,23 +10,29 @@ export type MediaDTO = {
     castrated_url: string;
 };
 
-export type MediaUploadResponse = {
-    success: boolean;
-    media: MediaDTO | null;
-    error: string | null;
+import type { AxiosRequestConfig } from 'axios';
+
+type FormValue = string | number | boolean | Blob | null | undefined;
+
+export const toFormData = (data: Record<string, FormValue>): FormData => {
+    const formData = new FormData();
+    Object.entries(data).forEach(([key, value]) => {
+        if (value === undefined || value === null) return;
+        formData.append(key, value instanceof Blob ? value : String(value));
+    });
+    return formData;
 };
 
-export type MediaType = "image" | "attachment";
-
-export const uploadMedia = async (file: File, mediaType: MediaType): Promise<MediaDTO> => {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('media_type', mediaType);
-
-    const res = await apiClient.post<MediaUploadResponse>('/api/medias/upload', formData);
-
-    if (!res.data.success || !res.data.media) {
-        throw new Error(res.data.error ?? 'Upload failed');
-    }
-    return res.data.media;
+export const createMultipartRequest = <TData extends Record<string, FormValue>, TResponse>(
+    url: string,
+    method: 'post' | 'patch' | 'put' = 'post',
+    config?: AxiosRequestConfig,
+) => async (data: TData): Promise<TResponse> => {
+    const res = await apiClient.request<TResponse>({
+        ...config,
+        url,
+        method,
+        data: toFormData(data),
+    });
+    return res.data;
 };

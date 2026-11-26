@@ -14,7 +14,7 @@ from src.core.database import close_db, init_db
 from src.core.logger import get_logger
 from src.core.limiter import limiter
 
-from src.modules.media.default_avatar_randomizer import setup_avatar_randomizer
+from src.modules.media.default_avatar_randomizer import setup_avatar_randomizer, mount_to_app_default_avatars
 
 logger = get_logger(__name__)
 
@@ -51,6 +51,7 @@ async def lifespan(app: FastAPI):
     logger.info(f"Debug mode: {Settings.APP.DEBUG}")
 
     await setup_avatar_randomizer()
+    await mount_to_app_default_avatars(app)
 
     yield
 
@@ -80,6 +81,9 @@ def create_app() -> FastAPI:
 
     if STATIC_ROOT.exists():
         app.mount("/media", StaticFiles(directory=str(STATIC_ROOT)), name="media")
+
+    if (STATIC_ROOT / "default_avatars").exists():
+        app.mount("/default_avatars", StaticFiles(directory=str(STATIC_ROOT / "default_avatars")), name="default_avatars")
 
     if UPLOAD_ROOT.exists():
         app.mount("/uploads", StaticFiles(directory=str(UPLOAD_ROOT)), name="uploads")

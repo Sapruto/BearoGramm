@@ -90,6 +90,8 @@ class ProfileCustomService:
                 old_media_uuid = entity.avatar_uuid
                 entity.avatar_uuid = media_result.media.uuid
                 has_new_media = True
+            else:
+                raise ProfileCustomDataError("Avatar upload failed")
         if request.banner_color is not None:
             entity.banner_color = request.banner_color
         if request.gender is not None:

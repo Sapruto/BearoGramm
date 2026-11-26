@@ -1,5 +1,5 @@
 import { apiClient } from "./client";
-import type { Profile } from "./profile";
+import type { GetProfileResponse } from "./profile";
 
 export type SendFriendRequest = {
     target_value: string;
@@ -13,7 +13,7 @@ export type FriendItemResponse = {
     status: FriendStatus;
     is_initiator: boolean;
     created_at: string;
-    profile: Profile;
+    profile: GetProfileResponse;
 }
 
 export type SendFriendResponse = {

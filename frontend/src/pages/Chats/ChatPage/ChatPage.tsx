@@ -72,8 +72,8 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
     const { data: partnerProfile } = useGetChatPartner(chatUUID);
     const virtuosoRef = useRef<VirtuosoHandle>(null);
 
-    const partnerAvatar = partnerProfile?.partner_profile.avatar_url;
-    const partnerName = partnerProfile?.partner_profile.name;
+    const partnerAvatar = partnerProfile?.partner_profile.media.url;
+    const partnerName = partnerProfile?.partner_profile.profile.name;
 
     const messages = useMemo(() => {
         const map = new Map<string, MessageEntity>();
@@ -237,7 +237,7 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
                                     text={msg.message_text}
                                     timestamp={Date.parse(msg.created_at)}
                                     isOwn={isOwn}
-                                    avatarUrl={isOwn ? myProfile?.profile.avatar_url : partnerAvatar}
+                                    avatarUrl={isOwn ? myProfile?.media.url : partnerAvatar}
                                     isFirst={isFirst}
                                     isLast={isLast}
                                     userUUID={msg.user_uuid}
@@ -254,7 +254,7 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
                     <TypingIndicator
                         chatUUID={chatUUID}
                         membersByUUID={{
-                            [partnerProfile.partner_uuid]: partnerProfile.partner_profile
+                            [partnerProfile.partner_uuid]: partnerProfile.partner_profile.profile
                         }}
                     />
                 )}

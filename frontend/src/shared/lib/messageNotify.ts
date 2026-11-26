@@ -20,9 +20,9 @@ export function messageNotify(chatUUID: string | undefined, msg: MessageEntity) 
     const partnerProfileData = queryClient.getQueryData(queryKeys.chatPartner(msg.chat_uuid)) as GetChatPartnerResponse | undefined;
 
     if (Notification.permission === 'granted') {
-        const notification = new Notification((partnerProfileData?.partner_profile.name) || "New message", {
+        const notification = new Notification((partnerProfileData?.partner_profile.profile.name) || "New message", {
             body: msg.message_text,
-            icon: partnerProfileData?.partner_profile.avatar_url || "/favicon.ico",
+            icon: partnerProfileData?.partner_profile.media.url || "/favicon.ico",
             tag: msg.chat_uuid,
         });
 

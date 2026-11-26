@@ -41,11 +41,11 @@ export function ChatListItem({ chat, isActive, onSelect }: ChatListItemProps) {
                                 }`}
                         >
                             <img
-                                src={chat.partner_profile.avatar_url}
+                                src={chat.partner_profile.media.url}
                                 className="w-9 h-9 rounded-full object-cover shrink-0"
                             />
                             <span className="text-sm text-[#f4f4f5] truncate flex-1" title={chat.uuid}>
-                                {chat.partner_profile.name}
+                                {chat.partner_profile.profile.name}
                             </span>
 
                             {hasUnread && (

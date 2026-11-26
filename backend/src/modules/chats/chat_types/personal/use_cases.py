@@ -265,7 +265,7 @@ class PersonalUseCases:
         participants = await self._personal.get_participants(chat_uuid)
         for p in participants:
             if p.user_uuid != user_uuid:
-                profile = await self._profile.get_me_profile_response(p.user_uuid)
+                profile = await self._profile.get_me_profile_response(user_uuid=p.user_uuid)
                 return GetChatPartnerResponse(partner_uuid=p.user_uuid, partner_profile=profile)
 
         raise UserNotParticipantError(user_uuid, chat_uuid)
