@@ -4,6 +4,7 @@ import type { PersonalChat } from '../../../shared/api/personal';
 import { useGetPersonalChats } from '../../../shared/hooks/personal/useGetPersonalChats';
 import { ChatListItem } from './ChatListItem';
 import ProfileWidget from './ProfileWidget';
+import { ChatListSkeleton } from './ChatListSkeleton';
 
 type Props = {
     activeChatId: string | null;
@@ -12,7 +13,7 @@ type Props = {
 }
 
 const ChatSidebar = ({ activeChatId, onSelectAddFriend, onSelectChat }: Props) => {
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useGetPersonalChats();
+    const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useGetPersonalChats();
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -59,22 +60,24 @@ const ChatSidebar = ({ activeChatId, onSelectAddFriend, onSelectChat }: Props) =
                     ref={scrollContainerRef}
                     className="flex flex-col gap-0.5 flex-1"
                 >
-                    {chats
-                        .toSorted((a, b) => Date.parse(b.last_message_at ?? b.created_at) - Date.parse(a.last_message_at ?? a.created_at))
-                        .map((chat: PersonalChat) => (
-                            <ChatListItem
-                                key={chat.uuid}
-                                chat={chat}
-                                isActive={activeChatId === chat.uuid}
-                                onSelect={onSelectChat}
-                            />
-                        ))}
+                    {isLoading ? (
+                        <ChatListSkeleton count={8} />
+                    ) : (
+                        chats
+                            .toSorted((a, b) => Date.parse(b.last_message_at ?? b.created_at) - Date.parse(a.last_message_at ?? a.created_at))
+                            .map((chat: PersonalChat) => (
+                                <ChatListItem
+                                    key={chat.uuid}
+                                    chat={chat}
+                                    isActive={activeChatId === chat.uuid}
+                                    onSelect={onSelectChat}
+                                />
+                            ))
+                    )}
 
-                    <div ref={sentinelRef} className="h-8 flex items-center justify-center shrink-0">
-                        {isFetchingNextPage && (
-                            <span className="text-xs text-[#8b8b93]">Loading more...</span>
-                        )}
-                    </div>
+                    <div ref={sentinelRef} className="shrink-0" />
+
+                    {isFetchingNextPage && <ChatListSkeleton count={2} />}
                 </div>
             </div>
 
