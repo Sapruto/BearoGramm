@@ -101,8 +101,8 @@ class ProfileCustomService:
         entity.updated_at = datetime.now(timezone.utc)
 
         result = True
-        if request.email or request.username:
-            result = await self._user_service.update(user_uuid=user_uuid, email=request.email, username=request.username)
+        if request.username:
+            result = await self._user_service.update(user_uuid=user_uuid, username=request.username)
 
         updated = await self._repository.save(entity, to_update=True)
         if not updated or not result:

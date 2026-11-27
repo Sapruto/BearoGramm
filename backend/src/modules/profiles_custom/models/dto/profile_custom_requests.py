@@ -14,5 +14,4 @@ class UpdateProfileRequest(BaseModel):
     gender: Optional[Gender] = Field(default=None)
     bio: Optional[str] = Field(default=None)
 
-    email: Optional[str] = Field(default=None)
     username: Optional[str] = Field(default=None)

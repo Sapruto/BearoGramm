@@ -4,7 +4,7 @@ import { getColor } from 'colorthief';
 import { Camera } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../../../store/authStore';
-import type { Gender, GetProfileResponse, Profile } from '../../api/profile';
+import type { Gender, GetProfileResponse } from '../../api/profile';
 import { useGetProfileByUser } from '../../hooks/profile/useGetProfileByUser';
 import { useUpdateProfile } from '../../hooks/profile/useUpdateProfile';
 import { ProfileCardSkeleton } from './ProfileCardSkeleton';
@@ -22,6 +22,8 @@ const GENDER_LABELS: Record<Gender, string> = {
 
 const GENDERS = Object.keys(GENDER_LABELS) as Gender[];
 
+const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,32}$/;
+
 const fieldClass =
     '-mx-1.5 w-[calc(100%+0.75rem)] rounded-md bg-transparent px-1.5 py-0.5 outline-none transition-colors hover:bg-[#1f1f23] focus:bg-[#27272a] focus:ring-1 focus:ring-indigo-500';
 
@@ -37,6 +39,7 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [nameDraft, setNameDraft] = useState<string | null>(null);
+    const [usernameDraft, setUsernameDraft] = useState<string | null>(null);
     const [bioDraft, setBioDraft] = useState<string | null>(null);
     const [genderDraft, setGenderDraft] = useState<Gender | null>(null);
     const [avatarDraft, setAvatarDraft] = useState<{ file: File; previewUrl: string } | null>(null);
@@ -53,6 +56,7 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
 
     const profile = profileProp?.profile ?? query.data?.profile;
     const media = profileProp?.media ?? query.data?.media;
+    const savedUsername = profileProp?.username ?? query.data?.username ?? '';
 
     if (!profileProp && query.isLoading) return <ProfileCardSkeleton />;
 
@@ -63,19 +67,33 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
     const isMe = profile.user_uuid === myUUID;
     const name = nameDraft ?? profile.name;
     const trimmedName = name.trim();
+    const username = usernameDraft ?? savedUsername;
+    const trimmedUsername = username.trim();
     const bio = bioDraft ?? profile.bio;
     const trimmedBio = bio.trim();
     const gender = genderDraft ?? profile.gender;
     const bannerColor = bannerDraft ?? profile.banner_color;
 
     const isNameDirty = nameDraft !== null && trimmedName !== profile.name;
+    const isUsernameDirty = usernameDraft !== null && trimmedUsername !== savedUsername;
     const isBioDirty = bioDraft !== null && trimmedBio !== profile.bio;
     const isGenderDirty = genderDraft !== null && genderDraft !== profile.gender;
     const isBannerDirty = bannerDraft !== null && bannerDraft.toLowerCase() !== profile.banner_color.toLowerCase();
-    const isDirty = isNameDirty || isBioDirty || isGenderDirty || isBannerDirty || avatarDraft !== null;
-    const isSaving =  updateProfile.isPending;
-    const canSave = isDirty && trimmedName.length > 0 && !isSaving;
+    const isUsernameValid = !isUsernameDirty || USERNAME_REGEX.test(trimmedUsername);
+    const isDirty =
+        isNameDirty || isUsernameDirty || isBioDirty || isGenderDirty || isBannerDirty || avatarDraft !== null;
+    const isSaving = updateProfile.isPending;
+    const canSave = isDirty && trimmedName.length > 0 && isUsernameValid && !isSaving;
     const hasError = updateProfile.isError;
+
+    const resetDrafts = () => {
+        setNameDraft(null);
+        setUsernameDraft(null);
+        setBioDraft(null);
+        setGenderDraft(null);
+        setBannerDraft(null);
+        setAvatarDraft(null);
+    };
 
     return (
         <>
@@ -208,7 +226,30 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
                     <div className="mt-2.5 text-base font-semibold leading-tight">{profile.name}</div>
                 )}
 
-                <div className="mt-0.5 px-0 text-sm text-[#71717a]">@username</div>
+                {isMe ? (
+                    <Editable
+                        value={username}
+                        onValueChange={(value) => setUsernameDraft(value.replace(/^@/, '').replace(/\s/g, ''))}
+                        disabled={isSaving}
+                        maxLength={32}
+                        placeholder="username"
+                        triggerMode="click"
+                        className="mt-0.5"
+                    >
+                        <EditableArea className="flex items-center text-sm text-[#71717a]">
+                            <span className="shrink-0">@</span>
+                            <EditablePreview
+                                className={`${fieldClass} ml-0.5 cursor-text border-transparent text-sm text-[#71717a]`}
+                            />
+                            <EditableInput
+                                className={`${fieldClass} ml-0.5 border-transparent bg-[#27272a] text-sm text-[#f4f4f5] ring-1 ${isUsernameValid ? 'ring-indigo-500' : 'ring-red-500'
+                                    }`}
+                            />
+                        </EditableArea>
+                    </Editable>
+                ) : (
+                    savedUsername && <div className="mt-0.5 text-sm text-[#71717a]">@{savedUsername}</div>
+                )}
 
                 {isMe ? (
                     <select
@@ -247,16 +288,16 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
 
                 {isMe && (
                     <div className="mt-3 flex h-7 items-center justify-between gap-2">
-                        <span className="text-xs text-red-400">{hasError && "Couldn't save changes"}</span>
+                        <span className="text-xs text-red-400">
+                            {!isUsernameValid
+                                ? 'Username: 3–32 chars, letters, digits, _'
+                                : hasError && "Couldn't save changes"}
+                        </span>
                         <div className={`flex items-center gap-1 ${isDirty ? '' : 'invisible'}`}>
                             <button
                                 type="button"
                                 onClick={() => {
-                                    setNameDraft(null);
-                                    setBioDraft(null);
-                                    setGenderDraft(null);
-                                    setBannerDraft(null);
-                                    setAvatarDraft(null);
+                                    resetDrafts();
                                     updateProfile.reset();
                                 }}
                                 disabled={isSaving}
@@ -270,16 +311,13 @@ export function ProfileCard({ profile: profileProp, userUUID }: ProfileCardProps
                                     try {
                                         await updateProfile.mutateAsync({
                                             ...(isNameDirty && { name: trimmedName }),
+                                            ...(isUsernameDirty && { username: trimmedUsername }),
                                             ...(isBioDirty && { bio: trimmedBio }),
                                             ...(isGenderDirty && { gender }),
                                             ...(isBannerDirty && { banner_color: bannerColor }),
                                             ...(avatarDraft && { avatar_media: avatarDraft.file }),
                                         });
-                                        setNameDraft(null);
-                                        setBioDraft(null);
-                                        setGenderDraft(null);
-                                        setBannerDraft(null);
-                                        setAvatarDraft(null);
+                                        resetDrafts();
                                     } catch { }
                                 }}
                                 disabled={!canSave}

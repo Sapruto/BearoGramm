@@ -13,7 +13,7 @@ class UserORM(Base):
     uuid: Mapped[str] = mapped_column(
         String(36), primary_key=True, default=lambda: str(uuid4())
     )
-    username: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    username: Mapped[Optional[str]] = mapped_column(String(32), nullable=True, unique=True)
     email: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
 
     phone_number_encrypted: Mapped[str] = mapped_column(String(512), nullable=True)

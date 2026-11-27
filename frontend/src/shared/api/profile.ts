@@ -31,14 +31,13 @@ export type UpdateProfileRequest = {
     gender?: string;
     bio?: string;
 
-    email?: string;
     username?: string;
 };
 
 export type UpdateProfileResponse = {
     success: boolean;
     message: string;
-    profile: GetProfileResponse;
+    profile: Profile;
 };
 
 export const updateProfile = createMultipartRequest<UpdateProfileRequest, UpdateProfileResponse>(
