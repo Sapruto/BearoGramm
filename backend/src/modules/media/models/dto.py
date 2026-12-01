@@ -21,6 +21,7 @@ class UploadMediaResponse(BaseModel):
     success: bool
     media: Optional[MediaDTO] = None
     error: Optional[str] = None
+    exists: bool = False
 
 
 class DeleteMediaResponse(BaseModel):

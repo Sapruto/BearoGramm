@@ -63,7 +63,7 @@ class CustomExtraData(BaseExtraData):
 
 class MediaExtraData(BaseExtraData):
     extra_data_type: Literal[ExtraDataType.MEDIA] = ExtraDataType.MEDIA
-    media_uuid: str
+    media_uuids: List[str]
 
     @computed_field
     @property

@@ -157,7 +157,7 @@ class MediaService:
 
         existing = await self._repository.get(SqlQuery[MediaFields]().add_filter(MediaFields.HASH, media_hash))
         if existing:
-            return UploadMediaResponse(success=True, media=self._to_dto(existing))
+            return UploadMediaResponse(success=True, media=self._to_dto(existing), exists=True)
 
         ok, url = await self._storage.upload_file(
             file_content=content,
@@ -206,6 +206,19 @@ class MediaService:
             return UploadMediaResponse(success=False, error="Persistence failed")
 
         return UploadMediaResponse(success=True, media=self._to_dto(saved))
+
+    async def upload_media_and_add_ptr(
+            self,
+            content: bytes,
+            filename: str,
+            media_type: MediaType,
+            content_type: str,
+            is_server_file: bool = False,
+    ) -> UploadMediaResponse:
+        result = await self.upload_media(content, filename, media_type, content_type, is_server_file)
+        if result.exists:
+            await self.add_ptr(result.media.uuid)
+        return result
 
     async def get_or_create_server_file(
             self,

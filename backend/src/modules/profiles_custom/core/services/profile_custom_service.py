@@ -80,7 +80,7 @@ class ProfileCustomService:
         if request.name is not None:
             entity.name = request.name
         if request.avatar_media is not None:
-            media_result = await self._media_service.upload_media(
+            media_result = await self._media_service.upload_media_and_add_ptr(
                 content=await request.avatar_media.read(),
                 filename=request.avatar_media.filename or "file",
                 content_type=request.avatar_media.content_type,

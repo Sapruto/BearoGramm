@@ -21,6 +21,8 @@ from src.modules.chats.participants import (
 )
 from src.core.logger import get_logger
 from ...chats.models.entities.chat_reading_entity import ChatReadingEntity
+from ...media.models.dto import UploadMediaResponse
+from ...media.models.enums import MediaType
 
 logger = get_logger(__name__)
 
@@ -107,6 +109,21 @@ class MarkReadProtocol(Protocol):
         pass
 
 
+class MediaProtocol(Protocol):
+    async def upload_media_and_add_ptr(
+            self,
+            content: bytes,
+            filename: str,
+            media_type: MediaType,
+            content_type: str,
+            is_server_file: bool = False,
+    ) -> UploadMediaResponse:
+        pass
+
+    async def remove_ptr(self, media_uuid: str) -> bool:
+        pass
+
+
 class MessageUseCases:
     def __init__(
         self,
@@ -114,11 +131,13 @@ class MessageUseCases:
         chat_protocol: ChatProtocol,
         message_protocol: MessageProtocol,
         mark_read_protocol: MarkReadProtocol,
+        media_protocol: MediaProtocol,
     ):
         self._permission_protocol = permission_protocol
         self._chat_protocol = chat_protocol
         self._message_protocol = message_protocol
         self._mark_read_protocol = mark_read_protocol
+        self._media_protocol = media_protocol
 
     async def _check_access(
         self, chat_uuid: str, user_uuid: str, action: MessageAction
@@ -139,6 +158,11 @@ class MessageUseCases:
         self, request: SendMessageRequest, user_uuid: str
     ) -> SendMessageResponse:
         await self._check_access(request.chat_uuid, user_uuid, MessageAction.CREATE)
+
+        if request.files:
+            for file in request.files
+            await self._media_protocol.upload_media_and_add_ptr(file)
+
         response = await self._message_protocol.send_message(request, user_uuid)
         await self._mark_read_protocol.mark_read(
             response.message_entity.chat_uuid,
