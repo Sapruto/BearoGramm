@@ -32,3 +32,6 @@ class MessageDataEntity(BaseModel):
                 f"{self.payload.extra_data_type.value!r}"
             )
         return self
+
+    def with_message_uuid(self, uuid: str):
+        self.message_uuid = uuid

@@ -26,4 +26,5 @@ class UpdateMessageRequest(BaseModel):
     extra_data: Optional[MessageDataEntity] = Field(default=None)
     clear_extra_data: bool = False
 
-    files: Optional[List[UploadFile]] = Field(default=None)
+    to_add_files: Optional[List[UploadFile]] = Field(default=None)
+    to_remove_file_uuids: Optional[List[str]] = Field(default=None)

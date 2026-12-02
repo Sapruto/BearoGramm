@@ -11,6 +11,7 @@ from ..models.dto.responses import (
     UpdateMessageResponse,
     DeleteMessageResponse,
 )
+from ..models.entities.message_data_entity import MessageDataEntity
 from ..models.entities.message_entity import MessageEntity
 
 from src.modules.chats.models.entities.chat_entity import ChatEntity
@@ -20,6 +21,8 @@ from src.modules.chats.participants import (
     NotParticipant,
 )
 from src.core.logger import get_logger
+from ..models.enums.extra_data_type import ExtraDataType
+from ..models.extra_data import MediaExtraData
 from ...chats.models.entities.chat_reading_entity import ChatReadingEntity
 from ...media.models.dto import UploadMediaResponse
 from ...media.models.enums import MediaType
@@ -159,9 +162,26 @@ class MessageUseCases:
     ) -> SendMessageResponse:
         await self._check_access(request.chat_uuid, user_uuid, MessageAction.CREATE)
 
+        #TODO 1 do transactions and atomic with unit of work
         if request.files:
-            for file in request.files
-            await self._media_protocol.upload_media_and_add_ptr(file)
+            #TODO 2 rename MEDIA_EXTRA_DATA to ATTACHEMENT, becaus this may be all files
+            attachment_uuids = []
+            for file in request.files:
+                media_dto = await self._media_protocol.upload_media_and_add_ptr(
+                    content=await file.read(),
+                    filename=file.filename or "file",
+                    media_type=MediaType.ATTACHMENT,
+                    content_type=file.content_type
+                )
+                attachment_uuids.append(media_dto.media.uuid)
+            request.extra_data = MessageDataEntity(
+                extra_data_type=ExtraDataType.MEDIA,
+                payload=MediaExtraData(
+                    media_uuids=attachment_uuids
+                )
+            )
+
+        #TODO 3 message_uuid in extra_data add in _message_protocol, this so stuped and we need refactor api
 
         response = await self._message_protocol.send_message(request, user_uuid)
         await self._mark_read_protocol.mark_read(
@@ -177,6 +197,7 @@ class MessageUseCases:
         message = await self._message_protocol.get_message(
             request.message_uuid, user_uuid
         )
+        #TODO мне лень
         await self._check_access(message.chat_uuid, user_uuid, MessageAction.UPDATE)
         return await self._message_protocol.update_message(request, user_uuid)
 
@@ -184,7 +205,13 @@ class MessageUseCases:
         self, message_uuid: str, user_uuid: str
     ) -> DeleteMessageResponse:
         message = await self._message_protocol.get_message(message_uuid, user_uuid)
+
         await self._check_access(message.chat_uuid, user_uuid, MessageAction.DELETE)
+
+        if ExtraDataType.MEDIA == message.extra_data.extra_data_type:
+            for media_uuid in message.extra_data.payload.media_uuids:
+                await self._media_protocol.remove_ptr(media_uuid)
+
         return await self._message_protocol.delete_message(message_uuid, user_uuid)
 
     async def get_message(

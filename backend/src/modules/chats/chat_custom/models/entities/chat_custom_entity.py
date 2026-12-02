@@ -16,6 +16,7 @@ class ChatCustomFields(str, Enum):
     BANNER_COLOR = "banner_color"
 
     UPDATED_AT = "updated_at"
+    CHAT_UUID = "chat_uuid"
 
     def __str__(self):
         return self.value
@@ -30,10 +31,10 @@ class ChatCustomEntity(BaseModel):
     banner_color: str = Field(default="#000000")
 
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    user_uuid: Optional[str] = Field(default=None)
+    chat_uuid: Optional[str] = Field(default=None)
 
     @model_validator(mode='after')
-    def validate_hex(self) -> "ProfileCustomEntity":
+    def validate_hex(self) -> "ChatCustomEntity":
         if not self.banner_color.startswith("#"):
             raise ValueError("Want to start with #")
         if len(self.banner_color) != 7:

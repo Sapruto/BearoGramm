@@ -34,8 +34,11 @@ class AvatarRandomizer:
         self._avatar_uuids: list[str] = []
 
     async def mount_to_app(self, app: FastAPI):
-        app.mount(str(self.avatars_dir), StaticFiles(directory=str(STATIC_ROOT / "default_avatars")),
-                  name="default_avatars")
+        app.mount(
+            f"/{self.avatars_dir.name}",
+            StaticFiles(directory=str(self.avatars_dir)),
+            name="default_avatars",
+        )
 
     async def preload(self) -> None:
         uuids: list[str] = []

@@ -19,6 +19,7 @@ from ..models.dto.responses import (
 from ...chats.core.services.chat_reading_service import get_chat_reading_service
 from ...chats.core.services.chat_service import get_chat_service
 from ...chats.participants import get_permission_service
+from ...media.core.services.media_service import get_media_service
 
 logger = get_logger(__name__)
 
@@ -34,17 +35,18 @@ def get_use_cases() -> MessageUseCases:
         mark_read_protocol=get_chat_reading_service(
             message_service=message_service,
         ),
+        media_protocol=get_media_service(),
     )
 
 
 @message_router.post(MessageRoutes.send_message, response_model=SendMessageResponse)
 async def send_message(
     request: SendMessageRequest,
-    service: MessageUseCases = Depends(get_use_cases),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.send_message(request, current_user.uuid)
+        return await use_case.send_message(request, current_user.uuid)
     except Exception as e:
         logger.error(f"Error in send_message: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -53,11 +55,11 @@ async def send_message(
 @message_router.put(MessageRoutes.update_message, response_model=UpdateMessageResponse)
 async def update_message(
     request: UpdateMessageRequest,
-    service: MessageUseCases = Depends(get_use_cases),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.update_message(request, current_user.uuid)
+        return await use_case.update_message(request, current_user.uuid)
     except Exception as e:
         logger.error(f"Error in update_message: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -66,11 +68,11 @@ async def update_message(
 @message_router.delete(MessageRoutes.delete_message, response_model=DeleteMessageResponse)
 async def delete_message(
     message_uuid: str = Path(..., description="UUID of message"),
-    service: MessageUseCases = Depends(get_use_cases),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.delete_message(message_uuid, current_user.uuid)
+        return await use_case.delete_message(message_uuid, current_user.uuid)
     except Exception as e:
         logger.error(f"Error in delete_message: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -85,11 +87,11 @@ async def get_messages(
         default=True,
         description="If this = false, we must show a f*cking old messages else new",
     ),
-    service: MessageUseCases = Depends(get_use_cases),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.get_messages(
+        return await use_case.get_messages(
             chat_uuid=chat_uuid,
             limit=limit,
             offset=offset,
@@ -109,11 +111,11 @@ async def get_around_message(
     message_uuid: str = Path(..., description="UUID of target message"),
     span_start: int = Query(default=-10, le=0),
     span_end: int = Query(default=10, ge=0),
-    service: MessageUseCases = Depends(get_use_cases),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.get_around_message(
+        return await use_case.get_around_message(
             message_uuid=message_uuid,
             user_uuid=current_user.uuid,
             span_start=span_start,
@@ -131,11 +133,11 @@ async def get_around_message(
 async def get_messages_before(
     message_uuid: str = Path(..., description="UUID of the boundary message"),
     limit: int = Query(default=10, ge=1, le=100, description="Count of messages"),
-    service: MessageUseCases = Depends(get_use_cases),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.get_messages_before(
+        return await use_case.get_messages_before(
             before_uuid=message_uuid,
             limit=limit,
             user_uuid=current_user.uuid,
@@ -152,11 +154,11 @@ async def get_messages_before(
 async def get_messages_after(
     message_uuid: str = Path(..., description="UUID of the boundary message"),
     limit: int = Query(default=10, ge=1, le=100, description="Count of messages"),
-    service: MessageUseCases = Depends(get_use_cases),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.get_messages_after(
+        return await use_case.get_messages_after(
             after_uuid=message_uuid,
             limit=limit,
             user_uuid=current_user.uuid,
