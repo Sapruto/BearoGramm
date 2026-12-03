@@ -38,17 +38,20 @@ class NotificatorMessageEvents:
                 user_uuids=user_uuids or [],
                 notification={
                     "type": event_type.value,
-                    "data": message.uuid,
+                    "data": {
+                        "chat_uuid": message.chat_uuid,
+                        "message_uuid": message.uuid,
+                    },
                 },
             )
-
-        await self._notification_service.notify_users(
-            user_uuids=user_uuids or [],
-            notification={
-                "type": event_type.value,
-                "data": message.model_dump(mode="json"),
-            },
-        )
+        else:
+            await self._notification_service.notify_users(
+                user_uuids=user_uuids or [],
+                notification={
+                    "type": event_type.value,
+                    "data": message.model_dump(mode="json"),
+                },
+            )
 
 
 def get_notificator_message_event() -> NotificatorMessageEvents:

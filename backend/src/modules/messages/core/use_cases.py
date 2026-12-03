@@ -208,7 +208,7 @@ class MessageUseCases:
 
         await self._check_access(message.chat_uuid, user_uuid, MessageAction.DELETE)
 
-        if ExtraDataType.MEDIA == message.extra_data.extra_data_type:
+        if message.extra_data and ExtraDataType.MEDIA == message.extra_data.extra_data_type:
             for media_uuid in message.extra_data.payload.media_uuids:
                 await self._media_protocol.remove_ptr(media_uuid)
 

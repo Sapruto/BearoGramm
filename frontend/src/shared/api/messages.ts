@@ -104,3 +104,12 @@ export const sendMessage = async (data: SendMessageRequest): Promise<SendMessage
     const res = await apiClient.post('/api/messages/send/', data);
     return res.data;
 };
+
+export type DeleteMessageResponse = {
+    success: boolean;
+};
+
+export const deleteMessage = async (messageUUID: string): Promise<DeleteMessageResponse> => {
+    const res = await apiClient.delete('/api/messages/' + messageUUID);
+    return res.data;
+};

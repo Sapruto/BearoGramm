@@ -9,6 +9,7 @@ import { messageNotify } from '../lib/messageNotify';
 import { queryKeys } from '../lib/queryKeys';
 import { useRemovePersonalChat } from '../lib/useRemovePersonalChat';
 import { updatePersonalChatLastMessageAt } from '../lib/updatePersonalChatLastMessageAt';
+import { removeMessageFromCache } from '../lib/removeMessageFromCache';
 
 export function ChatSocketProvider({ children }: { children: React.ReactNode }) {
     const queryClient = useQueryClient();
@@ -50,6 +51,10 @@ export function ChatSocketProvider({ children }: { children: React.ReactNode }) 
                             }
                         });
                     }
+                    break;
+                case 'message_deleted':
+                    removeMessageFromCache(queryClient, msg.data.chat_uuid, msg.data.message_uuid);
+                    // TODO: updatePersonalChatLastMessageAt
                     break;
                 case 'chat_created':
                     queryClient.invalidateQueries({ queryKey: queryKeys.personalChats });

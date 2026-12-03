@@ -234,6 +234,7 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
                         return (
                             <div className={`${!isFirst ? 'pt-0.5' : 'pt-3.5'}`}>
                                 <ChatMessage
+                                    messageUUID={msg.uuid}
                                     text={msg.message_text}
                                     timestamp={Date.parse(msg.created_at)}
                                     isOwn={isOwn}

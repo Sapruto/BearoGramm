@@ -5,7 +5,7 @@ import type { MessageEntity } from './messages';
 export type WSMessage =
     | { type: 'message_created'; data: MessageEntity }
     | { type: 'message_updated'; data: MessageEntity }
-    | { type: 'message_deleted'; data: MessageEntity }
+    | { type: 'message_deleted'; data: { chat_uuid: string, message_uuid: string } }
     | {
         type: 'typing';
         data: { user_uuid: string, chat_uuid: string }
