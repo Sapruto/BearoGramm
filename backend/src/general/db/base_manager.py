@@ -165,6 +165,8 @@ class BaseManager(Generic[ORM], ABC):
             if commit:
                 await sess.commit()
                 await sess.refresh(model)
+            else:
+                await sess.flush()
 
             return model
 
@@ -186,13 +188,13 @@ class BaseManager(Generic[ORM], ABC):
                 "Cannot use both 'where' and ('identifier' + 'field_identifier') at the same time"
             )
 
-        def get_field_name(field):
-            if hasattr(field, "key"):
-                return field.key
-            elif hasattr(field, "name"):
-                return field.name
+        def get_field_name(f):
+            if hasattr(f, "key"):
+                return f.key
+            elif hasattr(f, "name"):
+                return f.name
             else:
-                return str(field)
+                return str(f)
 
         immutable_names = [get_field_name(f) for f in self.immutable_fields]
         for field_name in immutable_names:
@@ -235,6 +237,8 @@ class BaseManager(Generic[ORM], ABC):
                 await sess.commit()
                 if model:
                     await sess.refresh(model)
+            else:
+                await sess.flush()
 
             return model
 
