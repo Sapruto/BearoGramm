@@ -38,6 +38,7 @@ export type SendMessageRequest = {
     message_text?: string;
     extra_data?: MessageDataEntity;
     references: MessageReferenceEntity[];
+    files?: File[];
 };
 
 export type PollExtraData = {
@@ -101,7 +102,17 @@ export type SendMessageResponse = {
 };
 
 export const sendMessage = async (data: SendMessageRequest): Promise<SendMessageResponse> => {
-    const res = await apiClient.post('/api/messages/send/', data);
+    const form = new FormData();
+
+    form.append('chat_uuid', data.chat_uuid);
+    if (data.message_text) form.append('message_text', data.message_text);
+
+    if (data.extra_data) form.append('extra_data', JSON.stringify(data.extra_data));
+    form.append('references', JSON.stringify(data.references ?? []));
+
+    data.files?.forEach((file) => form.append('files', file));
+
+    const res = await apiClient.post('/api/messages/send', form);
     return res.data;
 };
 

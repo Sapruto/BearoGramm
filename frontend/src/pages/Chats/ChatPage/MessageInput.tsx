@@ -1,18 +1,26 @@
 import { chatSocket } from '@/shared/api/wsClient';
 import { useTypingEmitter } from '@/shared/lib/useTypingEmitter';
 import { useAuthStore } from '@/store/authStore';
-import { Send } from 'lucide-react';
+import { useAttachmentsStore, useChatAttachments } from '@/store/attachmentsStore';
+import { Paperclip, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 type Props = {
-    onSend: (text: string) => void;
+    onSend: (text: string, files: File[]) => void;
     chatUUID: string;
 };
+
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 const MessageInput = ({ onSend, chatUUID }: Props) => {
     const [value, setValue] = useState('');
     const inputRef = useRef<HTMLInputElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const { userUUID } = useAuthStore();
+    const attachments = useChatAttachments(chatUUID);
+    const addAttachments = useAttachmentsStore((s) => s.add);
+    const clearAttachments = useAttachmentsStore((s) => s.clear);
+
     const { handleChange, reset } = useTypingEmitter({
         onTyping: () => chatSocket.send({
             type: "typing", data: {
@@ -56,12 +64,20 @@ const MessageInput = ({ onSend, chatUUID }: Props) => {
         };
     }, []);
 
+    const handleFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files ?? []).filter((f) => f.size <= MAX_FILE_SIZE);
+        if (files.length > 0) addAttachments(chatUUID, files);
+        e.target.value = '';
+        inputRef.current?.focus();
+    };
+
     const handleSend = () => {
         const trimmed = value.trim();
         if (!trimmed) return;
 
-        onSend(trimmed);
+        onSend(trimmed, attachments.map((a) => a.file));
         setValue('');
+        clearAttachments(chatUUID);
         reset();
     };
 
@@ -74,6 +90,22 @@ const MessageInput = ({ onSend, chatUUID }: Props) => {
 
     return (
         <div className="px-4 py-3.5 border-t border-[#1f1f23] flex items-center gap-2.5">
+            <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                hidden
+                onChange={handleFilesSelected}
+            />
+            <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                title="Attach file"
+                aria-label="Attach file"
+                className="w-10 h-10 rounded-[10px] bg-[#131316] border border-[#27272c] flex items-center justify-center shrink-0 text-[#a1a1aa] hover:text-[#f4f4f5] hover:bg-[#1a1a1d] transition-colors cursor-pointer"
+            >
+                <Paperclip size={17} />
+            </button>
             <input
                 ref={inputRef}
                 type="text"

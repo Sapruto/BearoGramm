@@ -43,7 +43,7 @@ class MessageEntity(BaseModel):
     references: List[MessageReferenceEntity] = Field(default_factory=list)
 
     @field_serializer("created_at", "updated_at")
-    def serialize_dt(self, v: datetime | None, _info):
+    def serialize_dt(self, v: Optional[datetime], _info):
         if v is None:
             return None
         if v.tzinfo is None:

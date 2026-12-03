@@ -1,8 +1,9 @@
-from typing import Annotated, Literal, Union, Dict, List
-from pydantic import BaseModel, Field, computed_field
+from typing import Annotated, Literal, Union, Dict, List, Optional
+from pydantic import BaseModel, Field
 
-from src.core.settings import Settings
 from .enums.extra_data_type import ExtraDataType
+
+from src.modules.media.core.services.media_resolver import MediaModel
 
 
 class BaseExtraData(BaseModel):
@@ -43,9 +44,9 @@ class ReactionsExtraData(BaseExtraData):
 class EmbedExtraData(BaseExtraData):
     extra_data_type: Literal[ExtraDataType.EMBED] = ExtraDataType.EMBED
     url: str
-    title: str | None = None
-    description: str | None = None
-    image: str | None = None
+    title: Optional[str] = None
+    description: Optional[str] = None
+    image: Optional[str] = None
 
     @classmethod
     def sensitive_fields(cls) -> list[str]:
@@ -61,14 +62,9 @@ class CustomExtraData(BaseExtraData):
         return ["data"]
 
 
-class MediaExtraData(BaseExtraData):
+class MediaExtraData(BaseExtraData, MediaModel, media={"media_uuids": "media"}):
     extra_data_type: Literal[ExtraDataType.MEDIA] = ExtraDataType.MEDIA
     media_uuids: List[str]
-
-    @computed_field
-    @property
-    def url(self) -> str:
-        return f"{Settings.MEDIA_BASE_URL}/{self.media_uuid}"
 
 
 ExtraData = Annotated[

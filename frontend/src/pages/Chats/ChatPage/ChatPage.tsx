@@ -17,6 +17,7 @@ import ChatMessage from './ChatMessage';
 import { ChatSkeleton } from './ChatSkeleton';
 import MessageInput from './MessageInput';
 import TypingIndicator from './TypingIndicator/TypingIndicator';
+import Attachments from './Attachments';
 
 const INITIAL_COUNT = 30;
 const HISTORY_COUNT = 20;
@@ -176,8 +177,13 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
         queryClient.invalidateQueries({ queryKey: queryKeys.personalChats });
     }, []);
 
-    const handleSend = (text: string) => {
-        sendMessage({ chat_uuid: chatUUID, message_text: text, references: [] });
+    const handleSend = (text: string, files: File[]) => {
+        sendMessage({
+            chat_uuid: chatUUID,
+            message_text: text || undefined,
+            references: [],
+            files,
+        });
     };
 
     const loadMore = useCallback(() => {
@@ -261,6 +267,7 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
                 )}
             </div>
 
+            <Attachments chatUUID={chatUUID} />
             <MessageInput onSend={handleSend} chatUUID={chatUUID} />
         </div>
     );

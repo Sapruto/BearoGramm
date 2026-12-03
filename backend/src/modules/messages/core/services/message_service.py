@@ -9,7 +9,7 @@ from ..exceptions import (
     MessageNotFoundError,
     MessageNotOwnedByUserError,
     DatabaseUpdateFailed,
-    DatabaseDeleteFailed,
+    DatabaseDeleteFailed, EmptyMessage,
 )
 from ..repositories.message_repository import (
     MessageRepository,
@@ -44,17 +44,20 @@ class MessageService:
     async def send_message(
         self, request: SendMessageRequest, user_uuid: str
     ) -> SendMessageResponse:
+        if not request.message_text and not request.extra_data:
+            raise EmptyMessage()
         entity = MessageEntity(
             chat_uuid=request.chat_uuid,
-            message_text=request.message_text,
+            message_text=request.message_text or "",
+            has_extra_data=request.extra_data is not None,
             extra_data=request.extra_data,
             references=request.references,
             is_stated=request.is_stated or False,
             user_uuid=user_uuid,
             created_at=datetime.now(timezone.utc),
         )
-        if request.extra_data is not None:
-            entity.extra_data = request.extra_data.with_message_uuid(entity.uuid)
+        if entity.extra_data is not None:
+            entity.extra_data = entity.extra_data.with_message_uuid(entity.uuid)
 
         saved_entity = await self._message_repository.save_with_relations(entity)
         if not saved_entity:

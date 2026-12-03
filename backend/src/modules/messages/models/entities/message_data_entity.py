@@ -33,5 +33,6 @@ class MessageDataEntity(BaseModel):
             )
         return self
 
-    def with_message_uuid(self, uuid: str):
+    def with_message_uuid(self, uuid: str) -> "MessageDataEntity":
         self.message_uuid = uuid
+        return self

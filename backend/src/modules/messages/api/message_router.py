@@ -1,9 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Path, Query
+import json
+from typing import Optional, List
+
+from fastapi import APIRouter, Depends, HTTPException, status, Path, Query, UploadFile, File, Form
 
 from src.modules.user import get_current_user_depends, UserEntity
 from src.core.logger import get_logger
 
 from .message_router_names import MessageRoutes
+from ..core.exceptions import EmptyMessage
 from ..core.use_cases import MessageUseCases
 from ..core.services.message_service import get_message_service
 from ..models.dto.requests import (
@@ -41,12 +45,31 @@ def get_use_cases() -> MessageUseCases:
 
 @message_router.post(MessageRoutes.send_message, response_model=SendMessageResponse)
 async def send_message(
-    request: SendMessageRequest,
+    chat_uuid: str = Form(...),
+    message_text: Optional[str] = Form(None),
+    is_stated: Optional[bool] = Form(None),
+    extra_data: Optional[str] = Form(None),
+    references: str = Form("[]"),
+    files: Optional[List[UploadFile]] = File(None),
     use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
+        request = SendMessageRequest(
+            chat_uuid=chat_uuid,
+            message_text=message_text,
+            is_stated=is_stated,
+            extra_data=json.loads(extra_data) if extra_data else None,
+            references=json.loads(references),
+            files=files or None,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
+
+    try:
         return await use_case.send_message(request, current_user.uuid)
+    except EmptyMessage as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
         logger.error(f"Error in send_message: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

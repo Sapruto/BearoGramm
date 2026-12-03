@@ -3,7 +3,7 @@ import { Copy, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
 import ProfileTrigger from '../../../shared/components/ProfileCard/ProfileTrigger';
-import { useDeleteMessage } from '../../../shared/hooks/messages/useDeleteMessage'; // путь поправьте
+import { useDeleteMessage } from '../../../shared/hooks/messages/useDeleteMessage';
 import { formatMessageTime } from '../../../shared/lib/formatMessageTime';
 
 type Props = {
