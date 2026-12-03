@@ -28,62 +28,62 @@ class BaseRepository(
     UowMixin,
 ):
     def __init__(self, manager: Manager, mapper: Mapper):
-        self.__manager: Manager = manager
-        self.__orm_model = manager.model
+        self._manager: Manager = manager
+        self._orm_model = manager.model
 
-        self.__mapper: Mapper = mapper
+        self._mapper: Mapper = mapper
 
-        self.__session: Optional[AsyncSession] = None
-        self.__owns_session: bool = False
-
-    @property
-    def __session_kwargs(self) -> Dict[str, Any]:
-        return {"session": self.__session}
+        self._session: Optional[AsyncSession] = None
+        self._owns_session: bool = False
 
     @property
-    def __write_kwargs(self) -> Dict[str, Any]:
+    def _session_kwargs(self) -> Dict[str, Any]:
+        return {"session": self._session}
+
+    @property
+    def _write_kwargs(self) -> Dict[str, Any]:
         return {
-            "session": self.__session,
-            "commit": self.__session is None,
+            "session": self._session,
+            "commit": self._session is None,
         }
 
-    async def __to_orm(self, entity_type: EntityType) -> Base:
-        return await self.__mapper.to_orm(entity_type)
+    async def _to_orm(self, entity_type: EntityType) -> Base:
+        return await self._mapper.to_orm(entity_type)
 
-    async def __to_entity(self, orm: Any) -> EntityType:
-        return await self.__mapper.to_entity(orm)
+    async def _to_entity(self, orm: Any) -> EntityType:
+        return await self._mapper.to_entity(orm)
 
-    async def __to_orm_value(
+    async def _to_orm_value(
         self, field: FieldsType, value: Any
     ) -> Tuple[InstrumentedAttribute, Any]:
-        return await self.__mapper.to_orm_value(field, value)
+        return await self._mapper.to_orm_value(field, value)
 
-    async def __to_entity_value(
+    async def _to_entity_value(
         self, field: InstrumentedAttribute, value: Any
     ) -> Tuple[FieldsType, Any]:
-        return await self.__mapper.to_entity_value(field, value)
+        return await self._mapper.to_entity_value(field, value)
 
-    async def __to_orm_field(self, field: FieldsType) -> InstrumentedAttribute:
-        return await self.__mapper.to_orm_field(field)
+    async def _to_orm_field(self, field: FieldsType) -> InstrumentedAttribute:
+        return await self._mapper.to_orm_field(field)
 
-    async def __to_entity_field(self, field: InstrumentedAttribute) -> FieldsType:
-        return await self.__mapper.to_entity_field(field)
+    async def _to_entity_field(self, field: InstrumentedAttribute) -> FieldsType:
+        return await self._mapper.to_entity_field(field)
 
-    async def __build_where(
+    async def _build_where(
         self, filters: Dict[FieldsType, Any]
     ) -> Dict[InstrumentedAttribute, Any]:
         result = {}
         for field, value in (filters or {}).items():
             try:
-                orm_field, orm_value = await self.__to_orm_value(field, value)
+                orm_field, orm_value = await self._to_orm_value(field, value)
                 result[orm_field] = orm_value
             except NotConvertableError as e:
                 logger.error(f"Skipping filter {field}={value}: {e}")
                 raise
         return result
 
-    async def __update_from_orm(self, orm_obj: Base) -> Optional[Base]:
-        identifier_field = self.__manager.identifier_field
+    async def _update_from_orm(self, orm_obj: Base) -> Optional[Base]:
+        identifier_field = self._manager.identifier_field
         identifier_name = identifier_field.key
         identifier_value = getattr(orm_obj, identifier_name, None)
 
@@ -94,46 +94,46 @@ class BaseRepository(
 
         immutable_names = {
             getattr(f, "key", getattr(f, "name", str(f)))
-            for f in self.__manager.immutable_fields
+            for f in self._manager.immutable_fields
         }
         immutable_names.add(identifier_name)
 
         data = {
             c.name: getattr(orm_obj, c.name)
-            for c in self.__manager.model.__table__.columns
+            for c in self._manager.model._table__.columns
             if c.name not in immutable_names and hasattr(orm_obj, c.name)
         }
 
         if not data:
-            return await self.__manager.get_by_field(
-                identifier_value, identifier_field, **self.__session_kwargs
+            return await self._manager.get_by_field(
+                identifier_value, identifier_field, **self._session_kwargs
             )
 
-        return await self.__manager.update(
+        return await self._manager.update(
             where={identifier_field: identifier_value},
             **data,
-            **self.__write_kwargs,
+            **self._write_kwargs,
         )
 
     async def save(self, entity: EntityType, to_update: bool = False) -> EntityType:
         try:
-            orm_obj = await self.__to_orm(entity)
+            orm_obj = await self._to_orm(entity)
 
             if not to_update:
-                result = await self.__manager.create(
-                    orm_obj, on_conflict=OnConflictAction.NOTHING, **self.__write_kwargs,
+                result = await self._manager.create(
+                    orm_obj, on_conflict=OnConflictAction.NOTHING, **self._write_kwargs,
                 )
             else:
-                result = await self.__update_from_orm(orm_obj)
+                result = await self._update_from_orm(orm_obj)
                 if result is None:
-                    result = await self.__manager.create(
-                        orm_obj, on_conflict=OnConflictAction.NOTHING, **self.__write_kwargs,
+                    result = await self._manager.create(
+                        orm_obj, on_conflict=OnConflictAction.NOTHING, **self._write_kwargs,
                     )
 
             if result is None:
                 raise ValueError(f"Failed to save entity: {entity}")
 
-            return await self.__to_entity(result)
+            return await self._to_entity(result)
         except ObjectAlreadyExistsError:
             logger.warning(f"Object already exists: {entity}")
             raise
@@ -143,8 +143,8 @@ class BaseRepository(
 
     async def delete(self, query: SqlQuery[FieldsType]) -> int:
         try:
-            where = await self.__build_where(query.filters or {})
-            return await self.__manager.delete(where=where, **self.__write_kwargs)
+            where = await self._build_where(query.filters or {})
+            return await self._manager.delete(where=where, **self._write_kwargs)
         except NotConvertableError as e:
             logger.error(f"Conversion error in delete: {e}")
             raise
@@ -160,24 +160,24 @@ class BaseRepository(
                 logger.error("Field cannot be None in get_by_field")
                 return None
 
-            orm_field = await self.__to_orm_field(field)
-            _, orm_value = await self.__to_orm_value(field, value)
+            orm_field = await self._to_orm_field(field)
+            _, orm_value = await self._to_orm_value(field, value)
             orm_select_field = (
-                await self.__to_orm_field(select_field) if select_field else None
+                await self._to_orm_field(select_field) if select_field else None
             )
 
-            result = await self.__manager.get_by_field(
-                orm_value, orm_field, orm_select_field, **self.__session_kwargs
+            result = await self._manager.get_by_field(
+                orm_value, orm_field, orm_select_field, **self._session_kwargs
             )
 
             if result is None:
                 return None
 
             if select_field is not None:
-                _, entity_value = await self.__to_entity_value(orm_select_field, result)
+                _, entity_value = await self._to_entity_value(orm_select_field, result)
                 return entity_value
 
-            return await self.__to_entity(result)
+            return await self._to_entity(result)
 
         except NotConvertableError as e:
             logger.error(f"Conversion error in get_by_field: {e}")
@@ -188,9 +188,9 @@ class BaseRepository(
 
     async def get(self, query: SqlQuery[FieldsType]) -> Optional[EntityType]:
         try:
-            where = await self.__build_where(query.filters or {})
-            results = await self.__manager.get_all(where=where, limit=1, **self.__session_kwargs)
-            return await self.__to_entity(results[0]) if results else None
+            where = await self._build_where(query.filters or {})
+            results = await self._manager.get_all(where=where, limit=1, **self._session_kwargs)
+            return await self._to_entity(results[0]) if results else None
         except NotConvertableError as e:
             logger.error(f"Conversion error in get: {e}")
             raise
@@ -200,21 +200,21 @@ class BaseRepository(
 
     async def get_all(self, query: SqlQuery[FieldsType]) -> List[EntityType]:
         try:
-            where = await self.__build_where(query.filters or {})
+            where = await self._build_where(query.filters or {})
 
             orm_order_by = []
             for field, direction in (query.order_by or []):
-                orm_field = await self.__to_orm_field(field)
+                orm_field = await self._to_orm_field(field)
                 orm_order_by.append((orm_field, direction))
 
-            results = await self.__manager.get_all(
+            results = await self._manager.get_all(
                 where=where,
                 limit=query.limit,
                 offset=query.offset,
                 order_by=orm_order_by or None,
-                **self.__session_kwargs
+                **self._session_kwargs
             )
-            return [await self.__to_entity(r) for r in results]
+            return [await self._to_entity(r) for r in results]
         except NotConvertableError as e:
             logger.error(f"Conversion error in get_all: {e}")
             raise
@@ -224,8 +224,8 @@ class BaseRepository(
 
     async def count(self, query: SqlQuery[FieldsType]) -> int:
         try:
-            where = await self.__build_where(query.filters or {})
-            return await self.__manager.count(where=where, **self.__session_kwargs)
+            where = await self._build_where(query.filters or {})
+            return await self._manager.count(where=where, **self._session_kwargs)
         except NotConvertableError as e:
             logger.error(f"Conversion error in count: {e}")
             raise
@@ -234,41 +234,41 @@ class BaseRepository(
             raise
 
     async def begin_uow(self, session: Optional[AsyncSession] = None) -> None:
-        if self.__session is not None:
+        if self._session is not None:
             raise UowBeginWithoutEnd()
         if session is None:
-            self.__session = AsyncSessionLocal()
-            await self.__session.begin()
-            self.__owns_session = True
+            self._session = AsyncSessionLocal()
+            await self._session.begin()
+            self._owns_session = True
         else:
-            self.__session = session
-            self.__owns_session = False
+            self._session = session
+            self._owns_session = False
 
     async def commit(self) -> bool:
-        if self.__session is None:
+        if self._session is None:
             return False
-        if self.__owns_session:
-            await self.__session.commit()
+        if self._owns_session:
+            await self._session.commit()
         return True
 
     async def roll_back(self) -> None:
-        if self.__session is not None and self.__owns_session and self.__session.in_transaction():
-            await self.__session.rollback()
+        if self._session is not None and self._owns_session and self._session.in_transaction():
+            await self._session.rollback()
 
     async def end_uow(self) -> None:
-        if self.__session is None:
+        if self._session is None:
             return
         try:
-            if self.__owns_session and self.__session.in_transaction():
-                await self.__session.rollback()
+            if self._owns_session and self._session.in_transaction():
+                await self._session.rollback()
         finally:
-            if self.__owns_session:
-                await self.__session.close()
-            self.__session = None
-            self.__owns_session = False
+            if self._owns_session:
+                await self._session.close()
+            self._session = None
+            self._owns_session = False
 
     def get_session(self) -> AsyncSession:
-        return self.__session
+        return self._session
 
 
 @asynccontextmanager
