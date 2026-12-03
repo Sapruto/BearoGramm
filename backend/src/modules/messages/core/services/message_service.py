@@ -117,6 +117,8 @@ class MessageService:
             message=message,
             event_type=MessageEventType.DELETE,
         )
+
+        # TODO: update lastMessageRead
         return DeleteMessageResponse()
 
     async def get_message(

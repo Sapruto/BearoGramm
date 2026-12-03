@@ -212,7 +212,18 @@ class MessageUseCases:
             for media_uuid in message.extra_data.payload.media_uuids:
                 await self._media_protocol.remove_ptr(media_uuid)
 
-        return await self._message_protocol.delete_message(message_uuid, user_uuid)
+        response = (await self._message_protocol.get_messages_before(
+                message.uuid, 1,
+                message.user_uuid
+            )
+        )
+        new_message_last_uuid = None
+        if len(response.messages) > 0:
+            new_message_last_uuid = response.messages[0].uuid
+
+        result = await self._message_protocol.delete_message(message_uuid, user_uuid)
+        await self._mark_read_protocol.mark_read(message.chat_uuid, message.user_uuid, new_message_last_uuid)
+        return result
 
     async def get_message(
         self, message_uuid: str, user_uuid: str
