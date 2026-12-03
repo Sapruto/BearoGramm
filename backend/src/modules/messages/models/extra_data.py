@@ -1,5 +1,5 @@
 from typing import Annotated, Literal, Union, Dict, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 from .enums.extra_data_type import ExtraDataType
 
@@ -62,7 +62,9 @@ class CustomExtraData(BaseExtraData):
         return ["data"]
 
 
-class MediaExtraData(BaseExtraData, MediaModel, media={"media_uuids": "media"}):
+class MediaExtraData(MediaModel, BaseExtraData, media={"media_uuids": "attachments"}):
+    model_config = ConfigDict(extra="allow")
+
     extra_data_type: Literal[ExtraDataType.MEDIA] = ExtraDataType.MEDIA
     media_uuids: List[str]
 

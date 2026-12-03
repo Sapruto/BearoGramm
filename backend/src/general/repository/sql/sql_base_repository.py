@@ -11,12 +11,13 @@ from src.general.repository.sql.sql_base_mapper import BaseMapper
 from src.general.repository.exception import NotConvertableError
 from src.general.repository.sql.sql_query import SqlQuery
 from src.general.types_var import Entity as EntityType, Fields as FieldsType, Manager
+from ...uow.uow_mixin import UowMixin
 
 logger = get_logger(__name__)
 
 Mapper = TypeVar("Mapper", bound=BaseMapper)
 
-
+#TODO add logic with uow mixin
 class BaseRepository(
     Generic[Manager, FieldsType, EntityType],
     BaseRepositoryInterface[SqlQuery[FieldsType], FieldsType, EntityType],
@@ -27,8 +28,8 @@ class BaseRepository(
 
         self._mapper = mapper
 
-    async def _to_orm(self, EntityType: EntityType) -> Base:
-        return await self._mapper.to_orm(EntityType)
+    async def _to_orm(self, entity_type: EntityType) -> Base:
+        return await self._mapper.to_orm(entity_type)
 
     async def _to_entity(self, orm: Any) -> EntityType:
         return await self._mapper.to_entity(orm)

@@ -2,7 +2,7 @@ import asyncio
 import threading
 from typing import Any, ClassVar, Mapping, Optional, Sequence, Union
 
-from pydantic import BaseModel, model_serializer
+from pydantic import SerializationInfo, model_serializer
 
 from src.core.logger import get_logger
 from ..exceptions import NotFoundError
@@ -45,18 +45,17 @@ def _default_target(name: str) -> str:
     return name + "_media"
 
 
-class MediaModel(BaseModel):
+class MediaModel:
     media_map: ClassVar[dict[str, str]] = {}
-    media_keep_uuids: ClassVar[bool] = False
+    media_keep_uuids: ClassVar[bool] = True
 
-    @classmethod
-    def __pydantic_init_subclass__(
+    def __init_subclass__(
         cls,
         media: Union[Mapping[str, str], Sequence[str]] = (),
         keep_uuids: Optional[bool] = None,
         **kwargs: Any,
     ) -> None:
-        super().__pydantic_init_subclass__(**kwargs)
+        super().__init_subclass__(**kwargs)
         if not isinstance(media, Mapping):
             media = {f: _default_target(f) for f in media}
         cls.media_map = {**cls.media_map, **media}
@@ -64,9 +63,9 @@ class MediaModel(BaseModel):
             cls.media_keep_uuids = keep_uuids
 
     @model_serializer(mode="wrap")
-    def _serialize_media(self, handler):
+    def _serialize_media(self, handler, info: SerializationInfo):
         data = handler(self)
-        if not isinstance(data, dict) or not self.media_map:
+        if info.mode != "json" or not isinstance(data, dict) or not self.media_map:
             return data
 
         values = {src: getattr(self, src, None) for src in self.media_map}
