@@ -53,7 +53,8 @@ class MessageService:
             user_uuid=user_uuid,
             created_at=datetime.now(timezone.utc),
         )
-        entity.extra_data = request.extra_data.with_message_uuid(entity.uuid)
+        if request.extra_data is not None:
+            entity.extra_data = request.extra_data.with_message_uuid(entity.uuid)
 
         saved_entity = await self._message_repository.save_with_relations(entity)
         if not saved_entity:
