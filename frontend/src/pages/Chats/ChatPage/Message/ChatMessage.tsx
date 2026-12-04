@@ -1,39 +1,36 @@
+import type { MessageEntity } from '@/shared/api/messages';
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import { Copy, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
-import ProfileTrigger from '../../../shared/components/ProfileCard/ProfileTrigger';
-import { useDeleteMessage } from '../../../shared/hooks/messages/useDeleteMessage';
-import { formatMessageTime } from '../../../shared/lib/formatMessageTime';
+import { ConfirmDialog } from '../../../../shared/components/ConfirmDialog';
+import ProfileTrigger from '../../../../shared/components/ProfileCard/ProfileTrigger';
+import { useDeleteMessage } from '../../../../shared/hooks/messages/useDeleteMessage';
+import { formatMessageTime } from '../../../../shared/lib/formatMessageTime';
+import ExtraDataRenderer from './ExtraData/ExtraDataRenderer';
+import MessageBubble from './MessageBubble';
 
 type Props = {
-    messageUUID: string;
-    text: string;
-    timestamp: number;
+    msg: MessageEntity;
     isOwn: boolean;
     avatarUrl?: string;
     isFirst: boolean;
     isLast: boolean;
-    userUUID: string;
 };
 
 const ChatMessage = ({
-    messageUUID,
-    text,
-    timestamp,
+    msg,
     isOwn,
     avatarUrl,
     isFirst,
-    isLast,
-    userUUID,
+    isLast
 }: Props) => {
-    const { label, fullDate, iso } = formatMessageTime(timestamp);
+    const { label, fullDate, iso } = formatMessageTime(Date.parse(msg.created_at));
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const { mutate: deleteMessage, isPending } = useDeleteMessage();
 
     const handleCopy = async () => {
         try {
-            await navigator.clipboard.writeText(text);
+            await navigator.clipboard.writeText(msg.message_text);
         } catch (e) {
             console.error('Failed to copy message', e);
         }
@@ -41,7 +38,7 @@ const ChatMessage = ({
 
     const handleDelete = () => {
         deleteMessage(
-            messageUUID,
+            msg.uuid,
             { onSuccess: () => setDeleteDialogOpen(false) },
         );
     };
@@ -49,10 +46,13 @@ const ChatMessage = ({
     return (
         <>
             <div className={`flex flex-col items-start ${isFirst || isLast ? 'gap-1' : 'gap-0'}`}>
-                <div className="flex gap-2 items-center min-w-0 max-w-full">
+                <div className="flex gap-2 items-start min-w-0 max-w-full">
                     {isFirst ? (
-                        <ProfileTrigger userUUID={userUUID} side="right">
-                            <img src={avatarUrl} className="w-7 h-7 rounded-full object-cover shrink-0" />
+                        <ProfileTrigger userUUID={msg.user_uuid} side="right">
+                            <img
+                                src={avatarUrl}
+                                className={`w-7 h-7 rounded-full object-cover shrink-0 ${!msg.message_text ? 'mt-2' : ''}`}
+                            />
                         </ProfileTrigger>
                     ) : (
                         <div className="w-7 shrink-0" />
@@ -60,16 +60,16 @@ const ChatMessage = ({
 
                     <ContextMenu.Root>
                         <ContextMenu.Trigger asChild>
-                            <div
-                                className={`rounded-xl rounded-bl-sm px-3 py-2 max-w-[320px] min-w-0 ${isOwn ? 'bg-[#f4f4f5]' : 'bg-[#1a1a1d]'
-                                    }`}
-                            >
-                                <span
-                                    className={`block text-sm wrap-break-word whitespace-pre-wrap ${isOwn ? 'text-[#0a0a0b]' : 'text-[#f4f4f5]'
-                                        }`}
-                                >
-                                    {text}
-                                </span>
+                            <div className="flex flex-col items-start">
+                                {msg.message_text && (
+                                    <MessageBubble isOwn={isOwn} text={msg.message_text} />
+                                )}
+
+                                {msg.extra_data && (
+                                    <div className={`w-full max-w-[320px] ${msg.message_text ? 'mt-1' : 'py-2'}`}>
+                                        <ExtraDataRenderer extraData={msg.extra_data} />
+                                    </div>
+                                )}
                             </div>
                         </ContextMenu.Trigger>
 

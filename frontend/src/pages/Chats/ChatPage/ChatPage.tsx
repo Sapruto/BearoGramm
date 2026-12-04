@@ -11,13 +11,13 @@ import { useSendMessage } from '../../../shared/hooks/messages/useSendMessage';
 import { useGetChatPartner } from '../../../shared/hooks/personal/useGetChatPartner';
 import { useGetMyProfile } from '../../../shared/hooks/profile/useGetMyProfile';
 import { useAuthStore } from '../../../store/authStore';
+import Attachments from './Attachments';
 import ChatHeader from './ChatHeader';
 import { ChatHeaderSkeleton } from './ChatHeaderSkeleton';
-import ChatMessage from './ChatMessage';
 import { ChatSkeleton } from './ChatSkeleton';
+import ChatMessage from './Message/ChatMessage';
 import MessageInput from './MessageInput';
 import TypingIndicator from './TypingIndicator/TypingIndicator';
-import Attachments from './Attachments';
 
 const INITIAL_COUNT = 30;
 const HISTORY_COUNT = 20;
@@ -240,14 +240,11 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
                         return (
                             <div className={`${!isFirst ? 'pt-0.5' : 'pt-3.5'}`}>
                                 <ChatMessage
-                                    messageUUID={msg.uuid}
-                                    text={msg.message_text}
-                                    timestamp={Date.parse(msg.created_at)}
+                                    msg={msg}
                                     isOwn={isOwn}
                                     avatarUrl={isOwn ? myProfile?.media.url : partnerAvatar}
                                     isFirst={isFirst}
                                     isLast={isLast}
-                                    userUUID={msg.user_uuid}
                                 />
                             </div>
                         );

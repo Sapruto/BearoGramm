@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import type { MediaDTO } from "./media";
 
 export type MessageEntity = {
     uuid: string;
@@ -7,6 +8,7 @@ export type MessageEntity = {
     created_at: string;
     updated_at?: string;
 
+    is_stated: boolean;
     has_extra_data: boolean;
 
     chat_uuid: string;
@@ -74,14 +76,21 @@ export type CustomExtraData = {
 
 export type MediaExtraData = {
     extra_data_type: 'media';
-    media_uuid: string;
+    media_uuids: string[];
+    attachments: MediaDTO[];
 };
 
-export type MessageDataEntity = {
+type MessageDataBase = {
     message_uuid: string;
-    extra_data_type: 'poll' | 'inline_keyboard' | 'reactions' | 'embed' | 'custom' | 'media'
-    payload: PollExtraData | InlineKeyboardExtraData | ReactionsExtraData | EmbedExtraData | CustomExtraData | MediaExtraData;
 };
+
+export type MessageDataEntity =
+    | (MessageDataBase & { extra_data_type: 'poll'; payload: PollExtraData })
+    | (MessageDataBase & { extra_data_type: 'inline_keyboard'; payload: InlineKeyboardExtraData })
+    | (MessageDataBase & { extra_data_type: 'reactions'; payload: ReactionsExtraData })
+    | (MessageDataBase & { extra_data_type: 'embed'; payload: EmbedExtraData })
+    | (MessageDataBase & { extra_data_type: 'custom'; payload: CustomExtraData })
+    | (MessageDataBase & { extra_data_type: 'media'; payload: MediaExtraData });
 
 export type MessageReferenceEntity = {
     uuid: string;

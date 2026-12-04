@@ -1,4 +1,4 @@
-import { ChatMessageSkeleton } from "./ChatMessageSkeleton";
+import { ChatMessageSkeleton } from "./Message/ChatMessageSkeleton";
 
 type Bubble = {
     isOwn: boolean;

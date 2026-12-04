@@ -1,7 +1,7 @@
 import { chatSocket } from '@/shared/api/wsClient';
 import { useTypingEmitter } from '@/shared/lib/useTypingEmitter';
-import { useAuthStore } from '@/store/authStore';
 import { useAttachmentsStore, useChatAttachments } from '@/store/attachmentsStore';
+import { useAuthStore } from '@/store/authStore';
 import { Paperclip, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -73,7 +73,9 @@ const MessageInput = ({ onSend, chatUUID }: Props) => {
 
     const handleSend = () => {
         const trimmed = value.trim();
-        if (!trimmed) return;
+
+        if (!trimmed && attachments.length === 0)
+            return;
 
         onSend(trimmed, attachments.map((a) => a.file));
         setValue('');
