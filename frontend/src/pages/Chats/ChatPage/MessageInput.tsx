@@ -4,6 +4,7 @@ import { useAttachmentsStore, useChatAttachments } from '@/store/attachmentsStor
 import { useAuthStore } from '@/store/authStore';
 import { Paperclip, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 
 type Props = {
     onSend: (text: string, files: File[]) => void;
@@ -12,22 +13,40 @@ type Props = {
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
+const validateFiles = (files: File[]) => {
+    const accepted: File[] = [];
+
+    files.forEach(file => {
+        if (file.size > MAX_FILE_SIZE) {
+            toast.error(
+                `"${file.name}" exceeds the 25 MB size limit`,
+            );
+            return;
+        }
+
+        accepted.push(file);
+    });
+
+    return accepted;
+};
+
 const MessageInput = ({ onSend, chatUUID }: Props) => {
     const [value, setValue] = useState('');
     const inputRef = useRef<HTMLInputElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { userUUID } = useAuthStore();
     const attachments = useChatAttachments(chatUUID);
-    const addAttachments = useAttachmentsStore((s) => s.add);
-    const clearAttachments = useAttachmentsStore((s) => s.clear);
+    const addAttachments = useAttachmentsStore(s => s.add);
+    const clearAttachments = useAttachmentsStore(s => s.clear);
 
     const { handleChange, reset } = useTypingEmitter({
         onTyping: () => chatSocket.send({
-            type: "typing", data: {
+            type: 'typing',
+            data: {
                 user_uuid: userUUID,
-                chat_uuid: chatUUID
-            }
-        })
+                chat_uuid: chatUUID,
+            },
+        }),
     });
 
     useEffect(() => {
@@ -48,7 +67,22 @@ const MessageInput = ({ onSend, chatUUID }: Props) => {
             inputRef.current?.focus();
         };
 
-        const handleGlobalPaste = () => {
+        const handleGlobalPaste = (e: ClipboardEvent) => {
+            const files = Array.from(e.clipboardData?.files ?? []);
+
+            if (files.length > 0) {
+                e.preventDefault();
+
+                const accepted = validateFiles(files);
+
+                if (accepted.length > 0) {
+                    addAttachments(chatUUID, accepted);
+                    inputRef.current?.focus();
+                }
+
+                return;
+            }
+
             const active = document.activeElement;
             if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return;
 
@@ -62,11 +96,16 @@ const MessageInput = ({ onSend, chatUUID }: Props) => {
             window.removeEventListener('keydown', handleGlobalKeyDown);
             window.removeEventListener('paste', handleGlobalPaste);
         };
-    }, []);
+    }, [chatUUID, addAttachments]);
 
     const handleFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = Array.from(e.target.files ?? []).filter((f) => f.size <= MAX_FILE_SIZE);
-        if (files.length > 0) addAttachments(chatUUID, files);
+        const files = Array.from(e.target.files ?? []);
+        const accepted = validateFiles(files);
+
+        if (accepted.length > 0) {
+            addAttachments(chatUUID, accepted);
+        }
+
         e.target.value = '';
         inputRef.current?.focus();
     };
@@ -74,10 +113,9 @@ const MessageInput = ({ onSend, chatUUID }: Props) => {
     const handleSend = () => {
         const trimmed = value.trim();
 
-        if (!trimmed && attachments.length === 0)
-            return;
+        if (!trimmed && attachments.length === 0) return;
 
-        onSend(trimmed, attachments.map((a) => a.file));
+        onSend(trimmed, attachments.map(a => a.file));
         setValue('');
         clearAttachments(chatUUID);
         reset();
@@ -99,6 +137,7 @@ const MessageInput = ({ onSend, chatUUID }: Props) => {
                 hidden
                 onChange={handleFilesSelected}
             />
+
             <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -108,11 +147,12 @@ const MessageInput = ({ onSend, chatUUID }: Props) => {
             >
                 <Paperclip size={17} />
             </button>
+
             <input
                 ref={inputRef}
                 type="text"
                 value={value}
-                onChange={(e) => {
+                onChange={e => {
                     setValue(e.target.value);
                     handleChange(e.target.value);
                 }}
@@ -120,6 +160,7 @@ const MessageInput = ({ onSend, chatUUID }: Props) => {
                 placeholder="Message"
                 className="flex-1 h-10 rounded-[10px] bg-[#131316] border border-[#27272c] text-[#f4f4f5] px-3.5 text-sm outline-none focus:border-[#3a3a40]"
             />
+
             <button
                 onClick={handleSend}
                 className="w-10 h-10 rounded-[10px] bg-[#f4f4f5] flex items-center justify-center shrink-0 hover:bg-[#d4d4d8] transition-colors cursor-pointer"

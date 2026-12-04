@@ -18,6 +18,7 @@ import { ChatSkeleton } from './ChatSkeleton';
 import ChatMessage from './Message/ChatMessage';
 import MessageInput from './MessageInput';
 import TypingIndicator from './TypingIndicator/TypingIndicator';
+import ChatDropZone from './ChatDropZone';
 
 const INITIAL_COUNT = 30;
 const HISTORY_COUNT = 20;
@@ -273,7 +274,10 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
 const ChatPage = () => {
     const { uuid: chatUUID } = useParams();
 
-    return <ChatRoom key={chatUUID} chatUUID={chatUUID!} />;
+    return (
+        <ChatDropZone key={chatUUID} chatUUID={chatUUID!}>
+            <ChatRoom chatUUID={chatUUID!} />
+        </ChatDropZone>
+    );
 };
-
 export default ChatPage;

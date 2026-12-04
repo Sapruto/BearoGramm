@@ -29,6 +29,7 @@
     "radix-ui": "^1.8.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "react-dropzone": "^20.2.1",
     "react-hot-toast": "^2.6.0",
     "react-international-phone": "^4.8.0",
     "react-intersection-observer": "^11.0.1",
