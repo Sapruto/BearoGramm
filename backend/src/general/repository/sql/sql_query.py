@@ -1,88 +1,76 @@
+from enum import Enum
+from typing import Any, Dict, List, Literal, Optional, Self, Tuple, Union
 from pydantic import Field, field_validator
-from typing import Any, Dict, Optional, List, Tuple
 
 from ..interfaces.query_interface import QueryInterface
 from ...types_var import Fields
 
 
+class FilterOp(str, Enum):
+    EQ = "="
+    NE = "!="
+    GT = ">"
+    GTE = ">="
+    LT = "<"
+    LTE = "<="
+    IN = "in"
+    NOT_IN = "not_in"
+    LIKE = "like"
+    ILIKE = "ilike"
+    IS_NULL = "is_null"
+
+
+FilterValue = Union[Any, Tuple[Union[FilterOp, str], Any]]
+
+
 class SqlQuery(QueryInterface):
-    filters: Optional[Dict[Fields, Any]] = None
+    filters: Optional[Dict[Fields, FilterValue]] = None
     limit: Optional[int] = Field(
         None, ge=1, description="Maximum number of records to return"
     )
     offset: Optional[int] = Field(None, ge=0, description="Number of records to skip")
-    order_by: Optional[List[Tuple[Fields, str]]] = Field(
+    order_by: Optional[List[Tuple[Fields, Literal["asc", "desc"]]]] = Field(
         None, description="List of (field, direction) tuples for sorting"
     )
 
-    @field_validator("limit")
+    @field_validator("order_by", mode="before")
     @classmethod
-    def validate_limit(cls, v: Optional[int]) -> Optional[int]:
-        if v is not None and v <= 0:
-            raise ValueError(f"Limit must be greater than 0, got {v}")
-        return v
+    def validate_order_by(cls, v: Any) -> Any:
+        if not v:
+            return v
+        return [(field, direction.lower()) for field, direction in v]
 
-    @field_validator("offset")
-    @classmethod
-    def validate_offset(cls, v: Optional[int]) -> Optional[int]:
-        if v is not None and v < 0:
-            raise ValueError(f"Offset must be greater than or equal to 0, got {v}")
-        return v
-
-    @field_validator("order_by")
-    @classmethod
-    def validate_order_by(
-        cls, v: Optional[List[Tuple[Fields, str]]]
-    ) -> Optional[List[Tuple[Fields, str]]]:
-        if v:
-            allowed_directions = {"asc", "desc"}
-            for idx, (field, direction) in enumerate(v):
-                if direction.lower() not in allowed_directions:
-                    raise ValueError(
-                        f"Direction must be 'asc' or 'desc' (case-insensitive), "
-                        f"got '{direction}' at position {idx} for field '{field}'"
-                    )
-                v[idx] = (field, direction.lower())
-        return v
-
-    @field_validator("filters")
-    @classmethod
-    def validate_filters(
-        cls, v: Optional[Dict[Fields, Any]]
-    ) -> Optional[Dict[Fields, Any]]:
-        if v is not None and not isinstance(v, dict):
-            raise ValueError(f"Filters must be a dictionary, got {type(v).__name__}")
-        return v
-
-    def add_filter(self, field: Fields, value: Any) -> "Query[Fields]":
+    def add_filter(
+        self, field: Fields, value: Any, op: Optional[Union[FilterOp, str]] = None
+    ) -> Self:
         if self.filters is None:
             self.filters = {}
-        self.filters[field] = value
+        self.filters[field] = (op, value) if op is not None else value
         return self
 
-    def remove_filter(self, field: Fields) -> "Query[Fields]":
+    def remove_filter(self, field: Fields) -> Self:
         if self.filters and field in self.filters:
             del self.filters[field]
         return self
 
-    def add_order_by(self, field: Fields, direction: str = "asc") -> "Query[Fields]":
+    def add_order_by(self, field: Fields, direction: str = "asc") -> Self:
         if self.order_by is None:
             self.order_by = []
         direction_lower = direction.lower()
         if direction_lower not in {"asc", "desc"}:
             raise ValueError(f"Direction must be 'asc' or 'desc', got '{direction}'")
-        self.order_by.append((field, direction_lower))
+        self.order_by.append((field, direction_lower))  # type: ignore[arg-type]
         return self
 
-    def clear_order_by(self) -> "Query[Fields]":
+    def clear_order_by(self) -> Self:
         self.order_by = None
         return self
 
-    def clear_filters(self) -> "Query[Fields]":
+    def clear_filters(self) -> Self:
         self.filters = None
         return self
 
-    def reset(self) -> "Query[Fields]":
+    def reset(self) -> Self:
         self.filters = None
         self.limit = None
         self.offset = None

@@ -210,7 +210,7 @@ class FriendService:
             elif entity.user_uuid2 == entity.initiator_uuid and entity.user_status2 == FriendStatus.PROCESS:
                 entity.user_status2 = FriendStatus.ACCEPT
 
-        await self._friend_repo.save(entity, to_update=True)
+        await self._friend_repo.save(entity)
 
         if entity.user_status1 == FriendStatus.ACCEPT and entity.user_status2 == FriendStatus.ACCEPT:
             await self._notificator.notify_about_friend_event(current_user_uuid, entity, FriendEventType.CHANGED_STATUS)

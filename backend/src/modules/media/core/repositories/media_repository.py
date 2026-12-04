@@ -3,14 +3,19 @@ from typing import Optional
 from src.general.repository.sql.sql_base_repository import BaseRepository
 
 from .media_mapper import MediaMapper
-from ..db.media_db import MediaManager, get_media_manager
 from ...models.media_entity import MediaFields, MediaEntity
+from ...models.media_orm import MediaORM
 
 
-class MediaRepository(BaseRepository[MediaManager, MediaFields, MediaEntity]):
-    def __init__(self, manager: Optional[MediaManager] = None):
+class MediaRepository(BaseRepository[MediaFields, MediaEntity, MediaORM]):
+    def __init__(self):
         mapper = MediaMapper()
-        super().__init__(manager=manager or get_media_manager(), mapper=mapper)
+        super().__init__(
+            mapper=mapper,
+            model=MediaORM,
+            identifier_field=MediaORM.uuid,
+            immutable_fields=[MediaORM.uuid, MediaORM.created_at],
+        )
 
 
 def get_media_repository() -> MediaRepository:

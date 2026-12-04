@@ -104,7 +104,7 @@ class ProfileCustomService:
         if request.username:
             result = await self._user_service.update(user_uuid=user_uuid, username=request.username)
 
-        updated = await self._repository.save(entity, to_update=True)
+        updated = await self._repository.save(entity)
         if not updated or not result:
             raise ProfileCustomDataError("Failed to update profile")
 
