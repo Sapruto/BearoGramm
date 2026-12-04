@@ -1,10 +1,10 @@
 from abc import ABC, abstractmethod
 from typing import Generic, Dict, Any, Tuple
 from sqlalchemy.orm import InstrumentedAttribute
-from src.general.types_var import ORM, Entity, Fields
+from src.general.types_var import OrmModel, Entity, Fields
 
 
-class BaseMapper(Generic[Entity, ORM, Fields], ABC):
+class BaseMapper(Generic[Entity, OrmModel, Fields], ABC):
     field_mapping: Dict[Fields, InstrumentedAttribute] = {}
     reverse_field_mapping: Dict[InstrumentedAttribute, Fields] = {}
     value_mapping: Dict[Fields, Dict[InstrumentedAttribute, Any]] = {}
@@ -20,11 +20,11 @@ class BaseMapper(Generic[Entity, ORM, Fields], ABC):
             }
 
     @abstractmethod
-    async def to_orm(self, entity: Entity) -> ORM:
+    async def to_orm(self, entity: Entity) -> OrmModel:
         pass
 
     @abstractmethod
-    async def to_entity(self, orm: ORM) -> Entity:
+    async def to_entity(self, orm: OrmModel) -> Entity:
         pass
 
     @abstractmethod

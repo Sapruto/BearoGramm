@@ -9,16 +9,23 @@ from src.general.repository.sql.sql_base_repository import BaseRepository
 from src.general.repository.sql.sql_query import SqlQuery
 
 from .mappers.message_mapper import MessageMapper
-from ..db.message_db import MessageManager, get_message_manager
 from ...models.entities.message_entity import MessageFields, MessageEntity
 from ...models.message_load_options import MessageLoadOptions
 from ...models.orm.message_orm import MessageORM
 
 
-class MessageRepository(BaseRepository[MessageManager, MessageFields, MessageEntity]):
-    def __init__(self, manager: Optional[MessageManager] = None):
-        _mapper = MessageMapper()
-        super().__init__(manager=manager or get_message_manager(), mapper=_mapper)
+class MessageRepository(BaseRepository[MessageFields, MessageEntity, MessageORM]):
+    def __init__(self):
+        mapper = MessageMapper()
+        super().__init__(
+            mapper=mapper,
+            model=MessageORM,
+            identifier_field=MessageORM.uuid,
+            immutable_fields=[
+                MessageORM.uuid,
+                MessageORM.created_at,
+            ],
+        )
 
     async def _encrypt_text(self, text: Optional[str]) -> Optional[str]:
         if text is None:

@@ -271,7 +271,7 @@ class MediaService:
         entity = await self._get_or_raise(media_uuid)
         if entity:
             entity.ptrs += 1
-            await self._repository.save(entity, to_update=True)
+            await self._repository.save(entity)
         return True
 
     async def remove_ptr(self, media_uuid: str) -> bool:
@@ -280,7 +280,7 @@ class MediaService:
             entity.ptrs -= 1
             if not await self._validate_file_or_delete(entity):
                 return True
-            await self._repository.save(entity, to_update=True)
+            await self._repository.save(entity)
         return True
 
     async def media_exists(self, media_uuid: str) -> MediaExistsResponse:

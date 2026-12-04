@@ -1,12 +1,9 @@
-from typing import Optional
-
 from src.core.database import AsyncSessionLocal
 from src.general.repository.sql.sql_base_repository import BaseRepository
 
 from ...models.entities.chat_reading_entity import ChatReadingEntity, ChatReadingFields
 
 from .mappers.chat_reading_mapper import ChatReadingMapper
-from ..db.chat_reading_db import ChatReadingManager, get_chat_reading_manager
 
 from sqlalchemy import insert as sa_insert
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -24,10 +21,19 @@ def _get_insert(session, model):
     return sa_insert(model)
 
 
-class ChatReadingRepository(BaseRepository[ChatReadingManager, ChatReadingFields, ChatReadingEntity]):
-    def __init__(self, manager: Optional[ChatReadingManager] = None):
+class ChatReadingRepository(BaseRepository[ChatReadingFields, ChatReadingEntity, ChatReadingORM]):
+    def __init__(self):
         mapper = ChatReadingMapper()
-        super().__init__(manager=manager or get_chat_reading_manager(), mapper=mapper)
+        super().__init__(
+            mapper=mapper,
+            model=ChatReadingORM,
+            identifier_field=ChatReadingORM.uuid,
+            immutable_fields=[
+                ChatReadingORM.uuid,
+                ChatReadingORM.chat_uuid,
+                ChatReadingORM.user_uuid
+            ],
+        )
 
     async def upsert_last_read(
         self,

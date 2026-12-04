@@ -30,7 +30,7 @@ class UserService:
             user.email = email
         if username:
             user.username = username
-        result = await self.user_repository.save(user, to_update=True)
+        result = await self.user_repository.save(user)
         return result
 
     async def get_user_by_uuid(self, user_uuid: str) -> Optional[UserEntity]:

@@ -1,14 +1,22 @@
 from src.general.repository.sql.sql_base_repository import BaseRepository
-from typing import Optional
 
 from .mappers.friend_mapper import FriendMapper
-from ..db.friend_db import FriendManager, get_friend_manager
 from ...models.entities.friend_entity import FriendFields, FriendEntity
+from ...models.orm.friend_orm import FriendORM
 
 
-class FriendRepository(BaseRepository[FriendManager, FriendFields, FriendEntity]):
-    def __init__(self, manager: Optional[FriendManager] = None):
-        super().__init__(manager=manager or get_friend_manager(), mapper=FriendMapper())
+class FriendRepository(BaseRepository[FriendFields, FriendEntity, FriendORM]):
+    def __init__(self):
+        mapper = FriendMapper()
+        super().__init__(
+            mapper=mapper,
+            model=FriendORM,
+            identifier_field=FriendORM.uuid,
+            immutable_fields=[
+                FriendORM.uuid,
+                FriendORM.created_at,
+            ],
+        )
 
 
 def get_friend_repository() -> FriendRepository:

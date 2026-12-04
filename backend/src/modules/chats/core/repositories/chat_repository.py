@@ -10,13 +10,17 @@ from src.modules.chats.participants import ParticipantORM
 from src.general.repository.sql.sql_base_repository import BaseRepository
 
 from .mappers.chat_mapper import ChatMapper
-from ..db.chat_db import ChatManager, get_chat_manager
 
 
-class ChatRepository(BaseRepository[ChatManager, ChatFields, ChatEntity]):
-    def __init__(self, manager: Optional[ChatManager] = None):
+class ChatRepository(BaseRepository[ChatFields, ChatEntity, ChatORM]):
+    def __init__(self):
         mapper = ChatMapper()
-        super().__init__(manager=manager or get_chat_manager(), mapper=mapper)
+        super().__init__(
+            mapper=mapper,
+            model=ChatORM,
+            identifier_field=ChatORM.uuid,
+            immutable_fields=[ChatORM.uuid, ChatORM.created_at, ChatORM.chat_type],
+        )
 
     async def get_chat_by_participants(
             self,
