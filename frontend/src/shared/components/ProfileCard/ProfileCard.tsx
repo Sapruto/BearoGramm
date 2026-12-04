@@ -9,7 +9,7 @@ import { useGetProfileByUser } from '../../hooks/profile/useGetProfileByUser';
 import { useUpdateProfile } from '../../hooks/profile/useUpdateProfile';
 import { ProfileCardSkeleton } from './ProfileCardSkeleton';
 
-const GENDER_LABELS: Record<Gender, string> = {
+export const GENDER_LABELS: Record<Gender, string> = {
     bear: 'Bear',
     male: 'Male',
     female: 'Female',

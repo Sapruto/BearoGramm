@@ -1,3 +1,4 @@
+import { GENDER_LABELS } from '../../../shared/components/ProfileCard/ProfileCard';
 import ProfileTrigger from "../../../shared/components/ProfileCard/ProfileTrigger";
 import { useGetMyProfile } from "../../../shared/hooks/profile/useGetMyProfile";
 
@@ -19,7 +20,7 @@ const ProfileWidget = () => {
                             />
                             <div className="min-w-0 flex flex-col gap-0.5">
                                 <span className="text-sm text-[#f4f4f5] truncate">{profile.name}</span>
-                                <span className="text-xs text-[#8b8b93] truncate">{profile.gender}</span>
+                                <span className="text-xs text-[#8b8b93] truncate">{data.username ? `@${data.username}` : GENDER_LABELS[profile.gender]}</span>
                             </div>
                         </button>
                     </ProfileTrigger>
