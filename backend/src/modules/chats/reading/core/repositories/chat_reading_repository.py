@@ -41,7 +41,7 @@ class ChatReadingRepository(BaseRepository[ChatReadingFields, ChatReadingEntity,
         user_uuid,
         last_read_message_uuid,
     ) -> ChatReadingEntity:
-        orm_model = self.model
+        orm_model = self._orm_model
 
         async with self._use_session() as session:
             stmt = _get_insert(session, orm_model).values(
