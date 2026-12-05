@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Form, File, UploadFile
 
 from src.core.logger import get_logger
-from src.modules.user.api.routers.login_required import get_current_user_depends
+from src.modules.user.api.login_required import get_current_user_depends
 
 from ..core.exceptions import (
     ProfileCustomNotFoundError,

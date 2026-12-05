@@ -4,8 +4,8 @@ from starlette.requests import Request
 from src.core.limiter import limiter
 from src.modules.profiles_custom.core.services.profile_custom_service import get_profile_custom_service
 from .auth_route_names import AuthRoutes
-from ...core.services.auth_service import get_auth_service
-from ...core.exceptions import (
+from src.modules.user.core.services.auth_service import get_auth_service
+from src.modules.user.core.exceptions import (
     FailedToCreateUser,
     FailedToSendCode,
     FailedToGetLoginToken,
@@ -15,9 +15,9 @@ from ...core.exceptions import (
     SessionCreationFailed,
     InvalidPhoneNumber
 )
-from ...core.use_cases import AuthUseCases
-from ...models.dto.requests import SendCodeRequest, VerifyCodeRequest
-from ...models.dto.responses import SendCodeResponse, VerifyCodeResponse
+from src.modules.user.core.use_cases import AuthUseCases
+from src.modules.user.models.dto.requests import SendCodeRequest, VerifyCodeRequest
+from src.modules.user.models.dto.responses import SendCodeResponse, VerifyCodeResponse
 
 
 auth_router = APIRouter(prefix=AuthRoutes.base, tags=["auth"])
