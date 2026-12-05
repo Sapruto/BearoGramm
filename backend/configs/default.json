@@ -38,6 +38,10 @@
             "S3_REGION": "ru1"
         }
     },
+    "MEDIA_VALIDATOR": {
+        "MAX_FILE_SIZE_IN_BYTES": 52428800
+    },
+
     "CLIENT_SMS_TYPE": "test",
 
     "SESSIONS": {

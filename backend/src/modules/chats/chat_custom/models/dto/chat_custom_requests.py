@@ -2,4 +2,4 @@ from pydantic import BaseModel
 
 
 class UpdateChatCustomRequest(BaseModel):
-    pass
+    chat_uuid: str

@@ -2,7 +2,7 @@ from enum import Enum
 from typing import Any, Dict, List, Optional
 
 from src.core.logger import get_logger
-from src.modules.chats import ChatService, get_chat_service
+from src.modules.chats.participants import get_permission_service, PermissionService
 from src.modules.chats.reading.core.services.chat_reading_service import ChatReadingService, get_chat_reading_service, \
     LastReadMessageUuidNotFound
 from src.modules.messages.core.services.message_service import get_message_service
@@ -31,11 +31,11 @@ class MessageHandler:
     def __init__(
         self,
         notification_service: Optional[EventNotificationService] = None,
-        chat_service: Optional[ChatService] = None,
+        participants: Optional[PermissionService] = None,
         chat_reading_service: Optional[ChatReadingService] = None,
     ):
         self._notification_service = notification_service or get_notification_event_service()
-        self._chat_service = chat_service or get_chat_service()
+        self._participants = participants or get_permission_service()
         self._chat_reading_service = chat_reading_service or (
             get_chat_reading_service(
                 get_message_service()
@@ -43,7 +43,7 @@ class MessageHandler:
         )
 
     async def _get_chat_participants(self, chat_uuid: str) -> List[str]:
-        participants = await self._chat_service.get_participants(chat_uuid)
+        participants = await self._participants.get_by_resource(chat_uuid)
         return [i.user_uuid for i in participants]
 
     async def on_typing(self, payload: Dict[str, Any]) -> None:

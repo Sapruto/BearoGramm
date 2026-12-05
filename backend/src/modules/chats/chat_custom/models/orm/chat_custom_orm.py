@@ -14,13 +14,18 @@ class ChatCustomORM(Base):
         String(36), primary_key=True, default=lambda: str(uuid4())
     )
 
-    name: Mapped[str] = mapped_column(String(67), nullable=False, default="")
-    avatar_uuid: Mapped[str] = mapped_column(
-        String(36),
-        ForeignKey("media.uuid", ondelete="SET NULL"),
-        nullable=True,
+    extra_data_type: Mapped[ExtraDataType] = mapped_column(
+        Enum(
+            ExtraDataType,
+            name="extra_data_type",
+            values_callable=lambda e: [m.value for m in e],
+        ),
+        nullable=False,
+        index=True,
     )
-    banner_color: Mapped[str] = mapped_column(String(7), nullable=False, default="#000000")
+
+    payload: Mapped[dict] = mapped_column(JSON().with_variant(JSONB(), "postgresql"), nullable=False, default=dict)
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     chat_uuid: Mapped[str] = mapped_column(
         String(36), ForeignKey("chats.uuid", ondelete="CASCADE"), nullable=False
