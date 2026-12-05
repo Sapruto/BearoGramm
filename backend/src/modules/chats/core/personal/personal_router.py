@@ -18,9 +18,8 @@ from ..base.exceptions import (
     PermissionDeniedError,
     ChatNotFoundError
 )
-from ...core.services.chat_reading_service import get_chat_reading_service
-from ...core.services.chat_service import get_chat_service
-from ...participants import get_permission_service
+from src.modules.chats.reading.core.services.chat_reading_service import get_chat_reading_service
+from src.modules.chats.participants import get_permission_service
 
 
 personal_chats_router = APIRouter(prefix="/api/personal", tags=["personal_chat"])

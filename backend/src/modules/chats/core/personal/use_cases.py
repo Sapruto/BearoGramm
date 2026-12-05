@@ -3,12 +3,12 @@ from typing import Protocol, List, Tuple, Optional, Dict
 from src.modules.profiles_custom.models.dto.profile_custom_responses import GetProfileResponse
 from .personal_models import PersonalChatResponse, PersonalChatPreview, GetChatPartnerResponse
 from ..base.exceptions import ChatNotFoundError, UserNotParticipantError, PermissionDeniedError
-from ...models.entities.chat_entity import ChatEntity
-from ...core.services.notify_chat_event import ChatEventType
-from ...participants import ChatAction
-from ...participants.models.enums import ResourceType, ActionTypification
-from ...participants.models.entities.participant_entity import ParticipantEntity
-from ...participants.models.entities.permission import Permission
+from src.modules.chats.core.models.entities.chat_entity import ChatEntity
+from src.modules.chats.core.base.notify_chat_event import ChatEventType
+from src.modules.chats.participants import ChatAction
+from src.modules.chats.participants.models.enums import ResourceType, ActionTypification
+from src.modules.chats.participants.models.entities.participant_entity import ParticipantEntity
+from src.modules.chats.participants.models.entities.permission import Permission
 
 
 class PersonalProtocol(Protocol):

@@ -1,15 +1,15 @@
 from src.core.database import AsyncSessionLocal
 from src.general.repository.sql.sql_base_repository import BaseRepository
 
-from ...models.entities.chat_reading_entity import ChatReadingEntity, ChatReadingFields
+from src.modules.chats.reading.models.entities.chat_reading_entity import ChatReadingEntity, ChatReadingFields
 
-from .mappers.chat_reading_mapper import ChatReadingMapper
+from src.modules.chats.reading.core.repositories.chat_reading_mapper import ChatReadingMapper
 
 from sqlalchemy import insert as sa_insert
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-from ...models.orm.chat_reading_orm import ChatReadingORM
+from src.modules.chats.reading.models.orm.chat_reading_orm import ChatReadingORM
 
 
 def _get_insert(session, model):

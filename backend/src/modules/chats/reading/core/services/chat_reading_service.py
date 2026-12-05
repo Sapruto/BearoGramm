@@ -4,11 +4,11 @@ from src.core.logger import get_logger
 from src.general.repository.sql.sql_query import SqlQuery
 from src.modules.messages.models.dto.responses import GetMessagesResponse
 
-from ..repositories.chat_reading_repository import (
+from src.modules.chats.reading.core.repositories.chat_reading_repository import (
     ChatReadingRepository,
     get_chat_reading_repository,
 )
-from ...models.entities.chat_reading_entity import ChatReadingEntity, ChatReadingFields
+from src.modules.chats.reading.models.entities.chat_reading_entity import ChatReadingEntity, ChatReadingFields
 
 
 logger = get_logger(__name__)

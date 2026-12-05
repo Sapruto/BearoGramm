@@ -64,7 +64,7 @@ def session_repository(mock_redis_client):
 @pytest.fixture
 def token_service():
     with patch(
-        "src.modules.sessions.core.services.token_service.Settings"
+        "src.modules.sessions.core.exports.token_service.Settings"
     ) as mock_settings:
         mock_settings.JWT.SECRET_KEY = "test_secret_key_123456789"
         mock_settings.JWT.EXPIRE_MINUTES = 1440

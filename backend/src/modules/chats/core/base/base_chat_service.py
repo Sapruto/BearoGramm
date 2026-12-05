@@ -12,8 +12,8 @@ from src.modules.chats.participants import (
     MessageAction
 )
 
-from ...core.repositories.chat_repository import ChatRepository, get_chat_repository
-from ...models.entities.chat_entity import ChatEntity
+from src.modules.chats.core.base.chat_repository import ChatRepository, get_chat_repository
+from src.modules.chats.core.models.entities.chat_entity import ChatEntity
 from .exceptions import (
     ChatNotFoundError,
     UserNotParticipantError,

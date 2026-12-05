@@ -14,7 +14,7 @@ from ..models.dto.responses import (
 from ..models.entities.message_data_entity import MessageDataEntity
 from ..models.entities.message_entity import MessageEntity
 
-from src.modules.chats.models.entities.chat_entity import ChatEntity
+from src.modules.chats.core.models.entities.chat_entity import ChatEntity
 from src.modules.chats.participants import (
     MessageAction,
     ResourceType,
@@ -23,7 +23,7 @@ from src.modules.chats.participants import (
 from src.core.logger import get_logger
 from ..models.enums.extra_data_type import ExtraDataType
 from ..models.extra_data import MediaExtraData
-from ...chats.models.entities.chat_reading_entity import ChatReadingEntity
+from src.modules.chats.reading.models.entities.chat_reading_entity import ChatReadingEntity
 from ...media.models.dto import UploadMediaResponse
 from ...media.models.enums import MediaType
 
@@ -42,7 +42,7 @@ class PermissionProtocol(Protocol):
 
 
 class ChatProtocol(Protocol):
-    async def get_chat(self, chat_uuid: str) -> ChatEntity:
+    async def exists_by_chat_uuid(self, chat_uuid: str) -> bool:
         pass
 
 
@@ -145,7 +145,7 @@ class MessageUseCases:
     async def _check_access(
         self, chat_uuid: str, user_uuid: str, action: MessageAction
     ) -> None:
-        has_chat = await self._chat_protocol.get_chat(chat_uuid)
+        has_chat = await self._chat_protocol.exists_by_chat_uuid(chat_uuid)
         if not has_chat:
             raise HasNotChat()
         try:

@@ -26,7 +26,7 @@ from ..core.exceptions import (
 )
 from ..core.use_cases import FriendUseCases
 from ..core.services.friend_service import get_friend_service
-from ...chats.chat_types.personal.personal_chat_service import get_personal_chat_service
+from src.modules.chats.core.personal.personal_chat_service import get_personal_chat_service
 
 friend_router = APIRouter(prefix="/api/friends", tags=["friends"])
 

@@ -4,8 +4,8 @@ from sqlalchemy.orm import InstrumentedAttribute
 from src.general.repository.sql.sql_base_mapper import BaseMapper
 from src.core.logger import get_logger
 
-from ....models.orm.chat_reading_orm import ChatReadingORM
-from ....models.entities.chat_reading_entity import ChatReadingFields, ChatReadingEntity
+from src.modules.chats.reading.models.orm.chat_reading_orm import ChatReadingORM
+from src.modules.chats.reading.models.entities.chat_reading_entity import ChatReadingFields, ChatReadingEntity
 
 
 logger = get_logger(__name__)

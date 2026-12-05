@@ -6,7 +6,7 @@ from src.core.database import AsyncSessionLocal
 from src.general.repository.sql.sql_base_repository import BaseRepository
 from src.general.repository.sql.sql_query import SqlQuery
 
-from .mappers.participant_mapper import ParticipantMapper
+from src.modules.chats.participants.core.repositories.participant_mapper import ParticipantMapper
 from ...models.entities.participant_entity import ParticipantEntity, ParticipantFields
 from ...models.enums import ResourceType
 from ...models.orm.participant_orm import ParticipantORM

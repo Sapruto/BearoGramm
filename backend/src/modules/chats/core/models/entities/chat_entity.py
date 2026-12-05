@@ -2,10 +2,10 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 from enum import Enum
-from typing import Optional, List
+from typing import Optional
 from datetime import datetime, timezone
 
-from ...chat_types.chat_types import ChatType
+from src.modules.chats.core.chat_types import ChatType
 
 
 class ChatFields(str, Enum):

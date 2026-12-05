@@ -2,14 +2,14 @@ from typing import Optional, List, Tuple
 from sqlalchemy import select, func, and_
 
 from src.core.database import AsyncSessionLocal
-from src.modules.chats.chat_types.chat_types import ChatType
-from src.modules.chats.models.orm.chat_orm import ChatORM
-from src.modules.chats.models.entities.chat_entity import ChatEntity, ChatFields
+from ..chat_types import ChatType
+from src.modules.chats.core.models.orm.chat_orm import ChatORM
+from src.modules.chats.core.models.entities.chat_entity import ChatEntity, ChatFields
 from src.modules.chats.participants.models.enums import ResourceType
 from src.modules.chats.participants import ParticipantORM
 from src.general.repository.sql.sql_base_repository import BaseRepository
 
-from .mappers.chat_mapper import ChatMapper
+from src.modules.chats.core.base.chat_mapper import ChatMapper
 
 
 class ChatRepository(BaseRepository[ChatFields, ChatEntity, ChatORM]):
@@ -103,6 +103,9 @@ class ChatRepository(BaseRepository[ChatFields, ChatEntity, ChatORM]):
             chats: List[ChatEntity] = [await self._to_entity(c) for c in chats_orm]
 
         return chats, total
+
+    async def exists_by_chat_uuid(self, chat_uuid: str) -> bool:
+        return await self.exists(chat_uuid, ChatFields.UUID)
 
 
 def get_chat_repository() -> ChatRepository:

@@ -5,8 +5,8 @@ from uuid import uuid4
 from datetime import datetime, timezone
 from typing import List
 
-from .chat_reading_orm import ChatReadingORM
-from ...chat_types.chat_types import ChatType
+from src.modules.chats.reading.models.orm.chat_reading_orm import ChatReadingORM
+from src.modules.chats.core.chat_types import ChatType
 
 
 class ChatORM(Base):

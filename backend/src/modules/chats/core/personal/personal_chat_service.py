@@ -5,12 +5,12 @@ from src.modules.chats.participants.models.enums import ResourceType
 from src.modules.chats.participants import Permission, PermissionService, ChatAction, MessageAction
 
 from .personal_exceptions import CannotChatWithSelfError, ChatIsExisting
-from src.modules.chats.core.repositories.chat_repository import get_chat_repository, ChatRepository
+from src.modules.chats.core.base.chat_repository import get_chat_repository, ChatRepository
 from ..base.base_chat_service import BaseChatService
 from ..base.exceptions import InvalidParticipantsError
 from ..chat_types import ChatType
-from ...core.services.notify_chat_event import get_notificator_chat_event, NotificatorChatEvents, ChatEventType
-from ...models.entities.chat_entity import ChatFields, ChatEntity
+from src.modules.chats.core.base.notify_chat_event import get_notificator_chat_event, NotificatorChatEvents, ChatEventType
+from src.modules.chats.core.models.entities.chat_entity import ChatFields, ChatEntity
 
 
 class PersonalChatService(BaseChatService):

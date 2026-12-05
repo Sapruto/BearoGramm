@@ -3,8 +3,8 @@ from sqlalchemy.orm import InstrumentedAttribute
 
 from src.general.repository.sql.sql_base_mapper import BaseMapper
 
-from ....models.entities.participant_entity import ParticipantEntity, ParticipantFields
-from ....models.orm.participant_orm import ParticipantORM
+from src.modules.chats.participants.models.entities.participant_entity import ParticipantEntity, ParticipantFields
+from src.modules.chats.participants.models.orm.participant_orm import ParticipantORM
 
 
 class ParticipantMapper(BaseMapper[ParticipantEntity, ParticipantORM, ParticipantFields]):

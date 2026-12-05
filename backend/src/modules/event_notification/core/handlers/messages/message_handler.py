@@ -3,9 +3,8 @@ from typing import Any, Dict, List, Optional
 
 from src.core.logger import get_logger
 from src.modules.chats import ChatService, get_chat_service
-from src.modules.chats.core.services.chat_reading_service import ChatReadingService, get_chat_reading_service, \
+from src.modules.chats.reading.core.services.chat_reading_service import ChatReadingService, get_chat_reading_service, \
     LastReadMessageUuidNotFound
-from src.modules.chats.participants import get_permission_service
 from src.modules.messages.core.services.message_service import get_message_service
 
 from ...services.event_notification_service import (

@@ -35,7 +35,7 @@ class TestTokenService:
 
     def test_verify_token_expired(self, token_service):
         with patch(
-            "src.modules.sessions.core.services.token_service.jwt.decode"
+            "src.modules.sessions.core.exports.token_service.jwt.decode"
         ) as mock_decode:
             mock_decode.side_effect = jwt.ExpiredSignatureError("Token expired")
 
@@ -45,7 +45,7 @@ class TestTokenService:
 
     def test_verify_token_invalid(self, token_service):
         with patch(
-            "src.modules.sessions.core.services.token_service.jwt.decode"
+            "src.modules.sessions.core.exports.token_service.jwt.decode"
         ) as mock_decode:
             mock_decode.side_effect = jwt.InvalidTokenError("Invalid token")
 
@@ -64,7 +64,7 @@ class TestTokenService:
 
     def test_decode_token_invalid(self, token_service):
         with patch(
-            "src.modules.sessions.core.services.token_service.jwt.decode"
+            "src.modules.sessions.core.exports.token_service.jwt.decode"
         ) as mock_decode:
             mock_decode.side_effect = Exception("Decode error")
 

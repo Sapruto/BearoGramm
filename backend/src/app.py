@@ -21,7 +21,7 @@ logger = get_logger(__name__)
 
 def include_all_routers(app: FastAPI) -> FastAPI:
     from src.modules.user import auth_router
-    from src.modules.chats.chat_types.personal import personal_chats_router
+    from src.modules.chats.core import personal_chats_router
     from src.modules.messages import message_router
     from src.modules.calls import calls_router
     from src.modules.profiles_custom import profile_custom_router

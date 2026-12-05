@@ -20,9 +20,9 @@ from ..models.dto.responses import (
     UpdateMessageResponse,
     DeleteMessageResponse,
 )
-from ...chats.core.services.chat_reading_service import get_chat_reading_service
-from ...chats.core.services.chat_service import get_chat_service
-from ...chats.participants import get_permission_service
+from src.modules.chats.reading.core.services.chat_reading_service import get_chat_reading_service
+from src.modules.chats.participants import get_permission_service
+from ...chats.core.base.chat_repository import get_chat_repository
 from ...media.core.services.media_service import get_media_service
 
 logger = get_logger(__name__)
@@ -34,7 +34,7 @@ def get_use_cases() -> MessageUseCases:
     message_service = get_message_service()
     return MessageUseCases(
         permission_protocol=get_permission_service(),
-        chat_protocol=get_chat_service(),
+        chat_protocol=get_chat_repository(),
         message_protocol=message_service,
         mark_read_protocol=get_chat_reading_service(
             message_service=message_service,

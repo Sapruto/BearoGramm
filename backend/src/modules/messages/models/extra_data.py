@@ -36,11 +36,6 @@ class InlineKeyboardExtraData(BaseExtraData):
         return ["rows"]
 
 
-class ReactionsExtraData(BaseExtraData):
-    extra_data_type: Literal[ExtraDataType.REACTIONS] = ExtraDataType.REACTIONS
-    allowed: List[str] = Field(default_factory=list)
-
-
 class EmbedExtraData(BaseExtraData):
     extra_data_type: Literal[ExtraDataType.EMBED] = ExtraDataType.EMBED
     url: str
@@ -51,15 +46,6 @@ class EmbedExtraData(BaseExtraData):
     @classmethod
     def sensitive_fields(cls) -> list[str]:
         return ["title", "description"]
-
-
-class CustomExtraData(BaseExtraData):
-    extra_data_type: Literal[ExtraDataType.CUSTOM] = ExtraDataType.CUSTOM
-    data: Dict = Field(default_factory=dict)
-
-    @classmethod
-    def sensitive_fields(cls) -> list[str]:
-        return ["data"]
 
 
 class MediaExtraData(MediaModel, BaseExtraData, media={"media_uuids": "attachments"}):
@@ -73,9 +59,7 @@ ExtraData = Annotated[
     Union[
         PollExtraData,
         InlineKeyboardExtraData,
-        ReactionsExtraData,
         EmbedExtraData,
-        CustomExtraData,
         MediaExtraData,
     ],
     Field(discriminator="extra_data_type"),
