@@ -4,12 +4,6 @@ from typing import Optional
 from pydantic import BaseModel, Field, ConfigDict
 
 
-class MediaUploadRequest(BaseModel):
-    filename: str = Field(..., min_length=1, max_length=512)
-    content_type: Optional[str] = Field(default=None, max_length=255)
-    content: bytes
-
-
 class MediaDTO(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -20,14 +14,17 @@ class MediaDTO(BaseModel):
     size: int
     uploaded_at: datetime
 
+    castrated_url: str
 
-class MediaUploadResponse(BaseModel):
+
+class UploadMediaResponse(BaseModel):
     success: bool
     media: Optional[MediaDTO] = None
     error: Optional[str] = None
+    exists: bool = False
 
 
-class MediaDeleteResponse(BaseModel):
+class DeleteMediaResponse(BaseModel):
     success: bool
     filename: str
     error: Optional[str] = None
@@ -35,7 +32,7 @@ class MediaDeleteResponse(BaseModel):
 
 class MediaExistsResponse(BaseModel):
     exists: bool
-    filename: str
+    filename: str = ""
 
 
 class MediaMeta(BaseModel):
@@ -47,4 +44,4 @@ class MediaMeta(BaseModel):
     url: str
     content_type: Optional[str] = None
     size: int = 0
-    uploaded_at: datetime = Field(default=datetime.now(timezone.utc))
+    uploaded_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

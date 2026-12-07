@@ -1,6 +1,10 @@
 import asyncio
 import json
+from asyncio import Task
 from typing import Any, Awaitable, Callable, Dict, Optional
+
+from fastapi import WebSocketException
+from starlette.websockets import WebSocketDisconnect
 
 from src.core.logger import get_logger
 
@@ -12,6 +16,7 @@ from ..repositories.subscriber_repository import (
 
 logger = get_logger(__name__)
 
+ReceiveMessage = Callable[[], Awaitable[str]]
 SendMessage = Callable[[str], Awaitable[None]]
 
 
@@ -22,37 +27,6 @@ class SubscriberService:
     ):
         self.repo = subscriber_repository or get_subscriber_repository()
         self.registry = get_registry()
-
-    async def subscribe(self, user_uuid: str) -> bool:
-        return await self.repo.add_subscriber(user_uuid)
-
-    async def unsubscribe(self, user_uuid: str) -> bool:
-        return await self.repo.remove_subscriber(user_uuid)
-
-    async def handle_incoming(self, user_uuid: str, raw: str) -> Optional[str]:
-        try:
-            parsed = json.loads(raw)
-        except (json.JSONDecodeError, TypeError):
-            logger.warning("Invalid incoming payload: %r", raw)
-            return None
-
-        event_type = parsed.get("type")
-        if not event_type:
-            return None
-
-        data: Dict[str, Any] = parsed.get("data") or {}
-        data.setdefault("user_uuid", user_uuid)
-
-        handler = self.registry.get(event_type)
-        if handler is None:
-            logger.warning("No handler for event type: %s", event_type)
-            return None
-
-        try:
-            return await handler(data)
-        except Exception as e:
-            logger.error("Handler error for %s: %s", event_type, e, exc_info=True)
-            return None
 
     async def _redis_to_send(
         self,
@@ -84,11 +58,50 @@ class SubscriberService:
                 pass
             await pubsub.close()
 
+    async def _final_listen(self, user_uuid: str, redis_task: Task):
+        redis_task.cancel()
+        try:
+            await redis_task
+        except (asyncio.CancelledError, Exception):
+            pass
+        await self.unsubscribe(user_uuid)
+
+    async def subscribe(self, user_uuid: str) -> bool:
+        return await self.repo.add_subscriber(user_uuid)
+
+    async def unsubscribe(self, user_uuid: str) -> bool:
+        return await self.repo.remove_subscriber(user_uuid)
+
+    async def handle_incoming(self, user_uuid: str, raw: str) -> Optional[str]:
+        try:
+            parsed = json.loads(raw)
+        except (json.JSONDecodeError, TypeError):
+            logger.warning("Invalid incoming payload: %r", raw)
+            return None
+
+        event_type = parsed.get("type")
+        if not event_type:
+            return None
+
+        data: Dict[str, Any] = parsed.get("data") or {}
+        data["user_uuid"] = user_uuid
+
+        handler = self.registry.get(event_type)
+        if handler is None:
+            logger.warning("No handler for event type: %s", event_type)
+            return None
+
+        try:
+            return await handler(data)
+        except Exception as e:
+            logger.error("Handler error for %s: %s", event_type, e, exc_info=True)
+            return None
+
     async def listen_events(
-        self,
-        user_uuid: str,
-        receive_message: Callable[[], Awaitable[str]],
-        send_message: SendMessage,
+            self,
+            user_uuid: str,
+            receive_message: ReceiveMessage,
+            send_message: SendMessage,
     ) -> None:
         await self.subscribe(user_uuid)
 
@@ -99,21 +112,21 @@ class SubscriberService:
 
         try:
             while True:
-                raw = await receive_message()
-                reply = await self.handle_incoming(user_uuid, raw)
-                if reply is not None:
-                    await send_message(reply)
-        except asyncio.CancelledError:
-            raise
-        except Exception as e:
-            logger.error("listen_events loop error for %s: %s", user_uuid, e, exc_info=True)
+                try:
+                    raw = await receive_message()
+                    reply = await self.handle_incoming(user_uuid, raw)
+                    if reply is not None:
+                        await send_message(reply)
+                except WebSocketDisconnect as e:
+                    logger.info("Client disconnected: user=%s code=%s", user_uuid, e.code)
+                    break
+                except WebSocketException:
+                    break
+                except Exception as e:
+                    logger.error(e, exc_info=True)
+                    break
         finally:
-            redis_task.cancel()
-            try:
-                await redis_task
-            except (asyncio.CancelledError, Exception):
-                pass
-            await self.unsubscribe(user_uuid)
+            await self._final_listen(user_uuid, redis_task)
 
 
 _subscriber_service: Optional[SubscriberService] = None

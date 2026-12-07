@@ -5,6 +5,9 @@ class ProfileCustomError(Exception):
 class ProfileCustomNotFoundError(ProfileCustomError):
     pass
 
+class BadAvatarUrl(ProfileCustomError):
+    pass
+
 
 class ProfileCustomValidationError(ProfileCustomError):
     pass
@@ -15,4 +18,8 @@ class ProfileCustomDataError(ProfileCustomError):
 
 
 class ProfileCustomAlreadyExistsError(ProfileCustomError):
+    pass
+
+
+class NotFoundProfile(ProfileCustomError):
     pass

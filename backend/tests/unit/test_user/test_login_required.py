@@ -2,7 +2,7 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi import HTTPException, Request
 
-from src.modules.user.api.routers.login_required import (
+from src.modules.user.api.login_required import (
     login_required,
     get_current_user,
     get_current_user_depends,

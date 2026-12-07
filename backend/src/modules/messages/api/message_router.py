@@ -1,10 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Path, Query
+import json
+from typing import Optional, List
+
+from fastapi import APIRouter, Depends, HTTPException, status, Path, Query, UploadFile, File, Form
 
 from src.modules.user import get_current_user_depends, UserEntity
 from src.core.logger import get_logger
 
 from .message_router_names import MessageRoutes
-from ..core.services.message_service import get_message_service, MessageService
+from ..core.exceptions import EmptyMessage
+from ..core.use_cases import MessageUseCases
+from ..core.services.message_service import get_message_service
 from ..models.dto.requests import (
     SendMessageRequest,
     UpdateMessageRequest,
@@ -15,20 +20,56 @@ from ..models.dto.responses import (
     UpdateMessageResponse,
     DeleteMessageResponse,
 )
+from src.modules.chats.reading.core.services.chat_reading_service import get_chat_reading_service
+from src.modules.chats.participants import get_permission_service
+from ...chats.core.base.chat_repository import get_chat_repository
+from ...media.core.services.media_service import get_media_service
 
 logger = get_logger(__name__)
 
 message_router = APIRouter(prefix=MessageRoutes.base, tags=["messages"])
 
 
+def get_use_cases() -> MessageUseCases:
+    message_service = get_message_service()
+    return MessageUseCases(
+        permission_protocol=get_permission_service(),
+        chat_protocol=get_chat_repository(),
+        message_protocol=message_service,
+        mark_read_protocol=get_chat_reading_service(
+            message_service=message_service,
+        ),
+        media_protocol=get_media_service(),
+    )
+
+
 @message_router.post(MessageRoutes.send_message, response_model=SendMessageResponse)
 async def send_message(
-    request: SendMessageRequest,
-    service: MessageService = Depends(get_message_service),
+    chat_uuid: str = Form(...),
+    message_text: Optional[str] = Form(None),
+    is_stated: Optional[bool] = Form(None),
+    extra_data: Optional[str] = Form(None),
+    references: str = Form("[]"),
+    files: Optional[List[UploadFile]] = File(None),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.send_message(request, current_user.uuid)
+        request = SendMessageRequest(
+            chat_uuid=chat_uuid,
+            message_text=message_text,
+            is_stated=is_stated,
+            extra_data=json.loads(extra_data) if extra_data else None,
+            references=json.loads(references),
+            files=files or None,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
+
+    try:
+        return await use_case.send_message(request, current_user.uuid)
+    except EmptyMessage as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
         logger.error(f"Error in send_message: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -37,11 +78,11 @@ async def send_message(
 @message_router.put(MessageRoutes.update_message, response_model=UpdateMessageResponse)
 async def update_message(
     request: UpdateMessageRequest,
-    service: MessageService = Depends(get_message_service),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.update_message(request, current_user.uuid)
+        return await use_case.update_message(request, current_user.uuid)
     except Exception as e:
         logger.error(f"Error in update_message: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -50,11 +91,11 @@ async def update_message(
 @message_router.delete(MessageRoutes.delete_message, response_model=DeleteMessageResponse)
 async def delete_message(
     message_uuid: str = Path(..., description="UUID of message"),
-    service: MessageService = Depends(get_message_service),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.delete_message(message_uuid, current_user.uuid)
+        return await use_case.delete_message(message_uuid, current_user.uuid)
     except Exception as e:
         logger.error(f"Error in delete_message: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -69,11 +110,11 @@ async def get_messages(
         default=True,
         description="If this = false, we must show a f*cking old messages else new",
     ),
-    service: MessageService = Depends(get_message_service),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.get_messages(
+        return await use_case.get_messages(
             chat_uuid=chat_uuid,
             limit=limit,
             offset=offset,
@@ -93,11 +134,11 @@ async def get_around_message(
     message_uuid: str = Path(..., description="UUID of target message"),
     span_start: int = Query(default=-10, le=0),
     span_end: int = Query(default=10, ge=0),
-    service: MessageService = Depends(get_message_service),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.get_around_message(
+        return await use_case.get_around_message(
             message_uuid=message_uuid,
             user_uuid=current_user.uuid,
             span_start=span_start,
@@ -115,11 +156,11 @@ async def get_around_message(
 async def get_messages_before(
     message_uuid: str = Path(..., description="UUID of the boundary message"),
     limit: int = Query(default=10, ge=1, le=100, description="Count of messages"),
-    service: MessageService = Depends(get_message_service),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.get_messages_before(
+        return await use_case.get_messages_before(
             before_uuid=message_uuid,
             limit=limit,
             user_uuid=current_user.uuid,
@@ -136,11 +177,11 @@ async def get_messages_before(
 async def get_messages_after(
     message_uuid: str = Path(..., description="UUID of the boundary message"),
     limit: int = Query(default=10, ge=1, le=100, description="Count of messages"),
-    service: MessageService = Depends(get_message_service),
+    use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
     try:
-        return await service.get_messages_after(
+        return await use_case.get_messages_after(
             after_uuid=message_uuid,
             limit=limit,
             user_uuid=current_user.uuid,

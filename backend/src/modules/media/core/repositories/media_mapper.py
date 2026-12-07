@@ -15,48 +15,68 @@ logger = get_logger(__name__)
 class MediaMapper(BaseMapper[MediaEntity, MediaORM, MediaFields]):
     field_mapping = {
         MediaFields.UUID: MediaORM.uuid,
+        MediaFields.FULL_URL: MediaORM.full_url,
         MediaFields.URL: MediaORM.url,
         MediaFields.HASH: MediaORM.hash,
         MediaFields.FILENAME: MediaORM.filename,
         MediaFields.CONTENT_TYPE: MediaORM.content_type,
+        MediaFields.MEDIA_TYPE: MediaORM.media_type,
         MediaFields.SIZE: MediaORM.size,
         MediaFields.VERSION: MediaORM.version,
+        MediaFields.PTRS: MediaORM.ptrs,
+        MediaFields.IS_SERVER_FILE: MediaORM.is_server_file,
         MediaFields.CREATED_AT: MediaORM.created_at,
+        MediaFields.UPDATED_AT: MediaORM.updated_at,
     }
 
     reverse_field_mapping = {
         MediaORM.uuid: MediaFields.UUID,
+        MediaORM.full_url: MediaFields.FULL_URL,
         MediaORM.url: MediaFields.URL,
         MediaORM.hash: MediaFields.HASH,
         MediaORM.filename: MediaFields.FILENAME,
         MediaORM.content_type: MediaFields.CONTENT_TYPE,
+        MediaORM.media_type: MediaFields.MEDIA_TYPE,
         MediaORM.size: MediaFields.SIZE,
         MediaORM.version: MediaFields.VERSION,
+        MediaORM.ptrs: MediaFields.PTRS,
+        MediaORM.is_server_file: MediaFields.IS_SERVER_FILE,
         MediaORM.created_at: MediaFields.CREATED_AT,
+        MediaORM.updated_at: MediaFields.UPDATED_AT,
     }
 
     async def to_orm(self, entity: MediaEntity) -> MediaORM:
         return MediaORM(
             uuid=entity.uuid,
+            full_url=entity.full_url,
             url=entity.url,
             hash=entity.hash,
             filename=entity.filename,
             content_type=entity.content_type,
+            media_type=entity.media_type,
             size=entity.size,
             version=entity.version,
+            ptrs=entity.ptrs,
+            is_server_file=entity.is_server_file,
             created_at=entity.created_at,
+            updated_at=entity.updated_at,
         )
 
     async def to_entity(self, orm: MediaORM) -> MediaEntity:
         return MediaEntity(
             uuid=orm.uuid,
+            full_url=orm.full_url,
             url=orm.url,
             hash=orm.hash,
             filename=orm.filename,
             content_type=orm.content_type,
+            media_type=orm.media_type,
             size=orm.size,
             version=orm.version,
+            ptrs=orm.ptrs,
+            is_server_file=orm.is_server_file,
             created_at=orm.created_at,
+            updated_at=orm.updated_at,
         )
 
     async def to_orm_value(

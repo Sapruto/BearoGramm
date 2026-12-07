@@ -90,6 +90,12 @@ class MediaStorageSettings(BaseSettings):
     model_config = {"extra": "ignore"}
 
 
+class MediaValidatorSettings(BaseSettings):
+    MAX_FILE_SIZE_IN_BYTES: int = Field(default=50 * 1024 * 1024, gt=0)
+
+    model_config = {"extra": "ignore"}
+
+
 class AppSettings(BaseSettings):
     APP_NAME: str = "My App"
     APP_VERSION: str = "1.0.0"
@@ -140,6 +146,12 @@ class PhoneSettings(BaseSettings):
     model_config = {"extra": "ignore"}
 
 
+class SessionSettings(BaseSettings):
+    SESSION_TTL_HOURS: int = Field(default=24)
+
+    model_config = {"extra": "ignore"}
+
+
 class SettingsModel(BaseSettings):
     ENV: str = "development"
     BASE_URL: str = "http://localhost:8000"
@@ -149,9 +161,11 @@ class SettingsModel(BaseSettings):
     REDIS: RedisSettings = Field(default_factory=RedisSettings)
     DATABASE: DatabaseSettings = Field(default_factory=DatabaseSettings)
     MEDIA_STORAGE: MediaStorageSettings = Field(default_factory=MediaStorageSettings)
+    MEDIA_VALIDATOR: MediaValidatorSettings = Field(default_factory=MediaValidatorSettings)
     JWT: JWTSettings = Field(default_factory=JWTSettings)
     ENCRYPTER: EncrypterSettings = Field(default_factory=EncrypterSettings)
     PHONE: PhoneSettings = Field(default_factory=PhoneSettings)
+    SESSIONS: SessionSettings = Field(default_factory=SessionSettings)
 
     MEDIA_BASE_URL: str = "http://localhost:8000/media"
 

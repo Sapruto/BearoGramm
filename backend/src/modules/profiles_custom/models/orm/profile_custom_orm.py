@@ -1,14 +1,14 @@
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import JSON, DateTime, String, ForeignKey, Index
-from typing import Optional, Dict, Any
+from sqlalchemy import Text, DateTime, String, ForeignKey, Index, Enum
+from typing import Optional
 
 from uuid import uuid4
 from datetime import datetime
 
 from src.core.database import Base
 
-from .default_avatar_randomizer import AvatarRandomizer
+from src.modules.media.default_avatar_randomizer import AvatarRandomizer
+from ..enums import Gender
 
 
 randomizer = AvatarRandomizer()
@@ -24,17 +24,31 @@ class ProfileCustomORM(Base):
     )
 
     name: Mapped[str] = mapped_column(String(67), nullable=False, default="Unnamed")
-    avatar_url: Mapped[str] = mapped_column(String(555), nullable=False, default=lambda: str(randomizer.get_random_avatar()))
+    avatar_uuid: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("media.uuid", ondelete="SET NULL"),
+        nullable=True,
+    )
 
-    data: Mapped[Dict[str, Any]] = mapped_column(JSON().with_variant(JSONB(), "postgresql"))
+    banner_color: Mapped[str] = mapped_column(String(7), nullable=False, default="#000000")
+    gender: Mapped[Gender] = mapped_column(
+        Enum(
+            Gender,
+            name="gender",
+            values_callable=lambda e: [m.value for m in e],
+        ),
+        nullable=False,
+        default=Gender.BEAR,
+    )
+    bio: Mapped[str] = mapped_column(Text, nullable=False, default="I am ameba")
 
-    updated_at: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True), nullable=True
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=None, nullable=False
     )
 
     user_uuid: Mapped[Optional[str]] = mapped_column(
         String(36),
-        ForeignKey("users.uuid", ondelete="SET NULL"),
+        ForeignKey("users.uuid", ondelete="CASCADE"),
         nullable=True,
         index=True
     )
@@ -44,6 +58,12 @@ class ProfileCustomORM(Base):
         back_populates="profile_customs",
         lazy="selectin",
         foreign_keys=[user_uuid]
+    )
+
+    media: Mapped[Optional["MediaORM"]] = relationship(
+        "MediaORM",
+        lazy="selectin",
+        foreign_keys=[avatar_uuid]
     )
 
     __table_args__ = (

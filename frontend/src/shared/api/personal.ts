@@ -1,12 +1,15 @@
 import { apiClient } from "./client";
-import type { Profile } from "./profile";
+import type { GetProfileResponse } from "./profile";
 
 export type PersonalChat = {
     uuid: string;
     chat_type: 'personal';
     partner_uuid: string;
-    partner_profile: Profile;
+    partner_profile: GetProfileResponse;
+    created_at: string;
     updated_at: string;
+    last_message_at?: string;
+    unread_count: number;
 };
 
 export type GetPersonalChatsParams = {
@@ -36,7 +39,7 @@ export type CreatePersonalChatResponse = {
     partner_uuid: string;
     created_at: string;
     updated_at: string;
-    partner_profile: Profile;
+    partner_profile: GetProfileResponse;
 };
 
 export const addFriend = async (data: CreatePersonalChatRequest): Promise<CreatePersonalChatResponse> => {
@@ -46,7 +49,7 @@ export const addFriend = async (data: CreatePersonalChatRequest): Promise<Create
 
 export type GetChatPartnerResponse = {
     partner_uuid: string;
-    partner_profile: Profile;
+    partner_profile: GetProfileResponse;
 };
 
 export const getChatPartner = async (chatUUID: string): Promise<GetChatPartnerResponse> => {

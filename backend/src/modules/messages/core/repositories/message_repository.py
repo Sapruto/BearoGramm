@@ -1,22 +1,29 @@
+from datetime import datetime
 from typing import Optional, Sequence, List
-from sqlalchemy import select, union_all
+from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 
-from src.core.database import AsyncSessionLocal
 from src.general.repository.sql.sql_base_repository import BaseRepository
 from src.general.repository.sql.sql_query import SqlQuery
 
 from .mappers.message_mapper import MessageMapper
-from ..db.message_db import MessageManager, get_message_manager
 from ...models.entities.message_entity import MessageFields, MessageEntity
 from ...models.message_load_options import MessageLoadOptions
 from ...models.orm.message_orm import MessageORM
 
 
-class MessageRepository(BaseRepository[MessageManager, MessageFields, MessageEntity]):
-    def __init__(self, manager: Optional[MessageManager] = None):
-        _mapper = MessageMapper()
-        super().__init__(manager=manager or get_message_manager(), mapper=_mapper)
+class MessageRepository(BaseRepository[MessageFields, MessageEntity, MessageORM]):
+    def __init__(self):
+        mapper = MessageMapper()
+        super().__init__(
+            mapper=mapper,
+            model=MessageORM,
+            identifier_field=MessageORM.uuid,
+            immutable_fields=[
+                MessageORM.uuid,
+                MessageORM.created_at,
+            ],
+        )
 
     async def _encrypt_text(self, text: Optional[str]) -> Optional[str]:
         if text is None:
@@ -33,7 +40,7 @@ class MessageRepository(BaseRepository[MessageManager, MessageFields, MessageEnt
         for opt in load_options.loader_options():
             stmt = stmt.options(opt)
 
-        async with AsyncSessionLocal() as session:
+        async with self._use_session() as session:
             res = await session.execute(stmt)
             orm = res.scalar_one_or_none()
             if orm is None:
@@ -60,12 +67,12 @@ class MessageRepository(BaseRepository[MessageManager, MessageFields, MessageEnt
                 .where(MessageORM.uuid == before_uuid)
                 .scalar_subquery()
             )
-            stmt = stmt.where(MessageORM.created_at < subq)
+            stmt = stmt.where(MessageORM.created_at.lt(subq))
 
         for opt in load_options.loader_options():
             stmt = stmt.options(opt)
 
-        async with AsyncSessionLocal() as session:
+        async with self._use_session() as session:
             res = await session.execute(stmt)
             orms = res.scalars().all()
             return await self._mapper.to_entity_many(list(orms), load_options)
@@ -75,44 +82,30 @@ class MessageRepository(BaseRepository[MessageManager, MessageFields, MessageEnt
         uuids: Sequence[str],
         load_options: Optional[MessageLoadOptions] = None,
     ) -> Sequence[MessageEntity]:
+        if not uuids:
+            return []
         load_options = load_options or MessageLoadOptions()
         stmt = select(MessageORM).where(MessageORM.uuid.in_(uuids))
         for opt in load_options.loader_options():
             stmt = stmt.options(opt)
 
-        async with AsyncSessionLocal() as session:
+        async with self._use_session() as session:
             res = await session.execute(stmt)
             orms = res.scalars().all()
             return await self._mapper.to_entity_many(list(orms), load_options)
 
     async def get_all_with_options(
-            self,
-            query: SqlQuery[MessageFields],
-            load_options: Optional[MessageLoadOptions] = None,
+        self,
+        query: SqlQuery[MessageFields],
+        load_options: Optional[MessageLoadOptions] = None,
     ) -> Sequence[MessageEntity]:
         load_options = load_options or MessageLoadOptions()
 
-        stmt = select(MessageORM)
-
-        where = await self._build_where(query.filters or {})
-        for field, value in where.items():
-            stmt = stmt.where(field == value)
-
-        for field, direction in (query.order_by or []):
-            orm_field = await self._to_orm_field(field)
-            stmt = stmt.order_by(
-                orm_field.desc() if direction == "desc" else orm_field.asc()
-            )
-
-        if query.limit is not None:
-            stmt = stmt.limit(query.limit)
-        if query.offset is not None:
-            stmt = stmt.offset(query.offset)
-
+        stmt = await self._apply_query(select(MessageORM), query)
         for opt in load_options.loader_options():
             stmt = stmt.options(opt)
 
-        async with AsyncSessionLocal() as session:
+        async with self._use_session() as session:
             res = await session.execute(stmt)
             orms = res.scalars().all()
             return await self._mapper.to_entity_many(list(orms), load_options)
@@ -121,7 +114,7 @@ class MessageRepository(BaseRepository[MessageManager, MessageFields, MessageEnt
         self,
         chat_uuid: str,
         message_uuid: str,
-        created_at,
+        created_at: datetime,
         span_start: int,
         span_end: int,
         load_options: Optional[MessageLoadOptions] = None,
@@ -152,7 +145,7 @@ class MessageRepository(BaseRepository[MessageManager, MessageFields, MessageEnt
         for opt in load_options.loader_options():
             target_stmt = target_stmt.options(opt)
 
-        async with AsyncSessionLocal() as session:
+        async with self._use_session() as session:
             before_res = await session.execute(before_stmt)
             before_orms = list(before_res.scalars().all())
 
@@ -173,19 +166,21 @@ class MessageRepository(BaseRepository[MessageManager, MessageFields, MessageEnt
 
     async def save_with_relations(self, entity: MessageEntity) -> MessageEntity:
         orm = await self._mapper.to_orm(entity)
-        async with AsyncSessionLocal() as session:
+        async with self._use_session(auto_commit=True) as session:
             session.add(orm)
             await session.flush()
-            await session.commit()
             uuid = orm.uuid
 
-        return await self.get_by_uuid(
+        saved = await self.get_by_uuid(
             uuid,
             load_options=MessageLoadOptions(extra=True, references=True),
         )
+        if saved is None:
+            raise ValueError(f"Failed to reload saved message: {uuid}")
+        return saved
 
     async def update(self, entity: MessageEntity) -> Optional[MessageEntity]:
-        async with AsyncSessionLocal() as session:
+        async with self._use_session(auto_commit=True) as session:
             stmt = (
                 select(MessageORM)
                 .where(MessageORM.uuid == entity.uuid)
@@ -217,16 +212,13 @@ class MessageRepository(BaseRepository[MessageManager, MessageFields, MessageEnt
                     orm.extra_data = None
                 orm.has_extra_data = False
 
-            await session.flush()
-            await session.commit()
-
         return await self.get_by_uuid(
             entity.uuid,
             load_options=MessageLoadOptions(extra=True, references=True, user=True),
         )
 
     async def delete_by_uuid(self, uuid: str) -> bool:
-        async with AsyncSessionLocal() as session:
+        async with self._use_session(auto_commit=True) as session:
             stmt = (
                 select(MessageORM)
                 .where(MessageORM.uuid == uuid)
@@ -240,8 +232,18 @@ class MessageRepository(BaseRepository[MessageManager, MessageFields, MessageEnt
             if orm is None:
                 return False
             await session.delete(orm)
-            await session.commit()
             return True
+
+    async def count_messages_after(
+        self, chat_uuid: str, after_created_at: Optional[datetime]
+    ) -> int:
+        async with self._use_session() as session:
+            stmt = select(func.count()).select_from(MessageORM).where(
+                MessageORM.chat_uuid == chat_uuid
+            )
+            if after_created_at is not None:
+                stmt = stmt.where(MessageORM.created_at > after_created_at)
+            return (await session.execute(stmt)).scalar_one()
 
 
 def get_message_repository() -> MessageRepository:

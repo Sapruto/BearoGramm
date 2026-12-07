@@ -14,6 +14,7 @@ class MessageFields(str, Enum):
     MESSAGE_TEXT = "message_text"
     CREATED_AT = "created_at"
     UPDATED_AT = "updated_at"
+    IS_STATED = "is_stated"
     HAS_EXTRA_DATA = "has_extra_data"
     CHAT_UUID = "chat_uuid"
     USER_UUID = "user_uuid"
@@ -28,8 +29,10 @@ class MessageEntity(BaseModel):
     uuid: str = Field(default_factory=lambda: str(uuid4()))
     message_text: str = Field(default="")
 
-    created_at: datetime = Field(default=datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: Optional[datetime] = Field(default=None)
+
+    is_stated: bool = Field(default=False)
 
     has_extra_data: bool = Field(default=False)
 
@@ -40,7 +43,7 @@ class MessageEntity(BaseModel):
     references: List[MessageReferenceEntity] = Field(default_factory=list)
 
     @field_serializer("created_at", "updated_at")
-    def serialize_dt(self, v: datetime | None, _info):
+    def serialize_dt(self, v: Optional[datetime], _info):
         if v is None:
             return None
         if v.tzinfo is None:

@@ -1,6 +1,5 @@
 import pytest
-from datetime import datetime
-from src.modules.chats.models.orm.chat_orm import ChatORM
+from src.modules.chats.core.models.orm.chat_orm import ChatORM
 
 
 @pytest.mark.unit

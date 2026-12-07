@@ -1,7 +1,7 @@
 import pytest
 from datetime import datetime, timezone
 
-from src.modules.chats.models.entities.chat_entity import ChatEntity, ChatFields
+from src.modules.chats.core.models.entities.chat_entity import ChatEntity, ChatFields
 
 
 @pytest.mark.unit

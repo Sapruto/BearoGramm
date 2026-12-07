@@ -1,12 +1,14 @@
 from typing import Optional
 from pydantic import BaseModel, Field
 
+from src.modules.media.models.dto import MediaDTO
 from ..entities.profile_custom_entity import ProfileCustomEntity
 
 
 class GetProfileResponse(BaseModel):
-    success: bool = Field(default=False)
     profile: Optional[ProfileCustomEntity] = Field(default=None)
+    media: Optional[MediaDTO] = Field(default=None)
+    username: Optional[str] = Field(default=None)
 
 
 class UpdateProfileResponse(BaseModel):

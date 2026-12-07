@@ -65,10 +65,12 @@ class MediaUtils:
         ext = PurePosixPath(filename).suffix.lower()
         if ext and len(ext) <= 6 and ext.isascii() and ext[1:].isalnum():
             return ext
-        guessed, _ = mimetypes.guess_extension(
-            mimetypes.guess_type(filename)[0] or ""
-        )
-        return guessed or ""
+
+        mime_type, _ = mimetypes.guess_type(filename)
+        if mime_type:
+            return mimetypes.guess_extension(mime_type) or ""
+
+        return ""
 
     def generate_path(
         self,

@@ -1,9 +1,7 @@
 import pytest
-from uuid import uuid4
 
-from src.modules.chats.core.repositories.mappers.chat_mapper import ChatMapper
-from src.modules.chats.models.entities.chat_entity import ChatEntity, ChatFields
-from src.modules.chats.models.orm.chat_orm import ChatORM
+from src.modules.chats.core.models.entities.chat_entity import ChatFields
+from src.modules.chats.core.models.orm.chat_orm import ChatORM
 from src.general.repository.exception import NotConvertableValue
 
 

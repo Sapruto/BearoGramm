@@ -72,10 +72,10 @@ const HomePage = () => {
 
                 <div className="bg-[#131316] border border-[#1f1f23] rounded-xl p-4">
                     <p className="text-[13px] text-[#8b8b93] mb-2">Profile</p>
-                    {data?.success ? (
+                    {data?.profile ? (
                         <div className="flex items-center gap-3">
                             <img
-                                src={data.profile.avatar_url}
+                                src={data.media.url}
                                 className="w-10 h-10 rounded-full object-cover shrink-0 bg-[#27272c]"
                             />
                             <div className="min-w-0 flex flex-col gap-0.5">

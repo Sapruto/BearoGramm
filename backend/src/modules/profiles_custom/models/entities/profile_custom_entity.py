@@ -1,19 +1,24 @@
-from pydantic import BaseModel, Field, field_serializer
-from enum import Enum
-from datetime import datetime
-from typing import Optional, List
+from uuid import uuid4
 
-from src.core.settings import Settings
-from src.general.processors.base.base_data import base_data_type
+from pydantic import BaseModel, Field, model_validator
+from enum import Enum
+from datetime import datetime, timezone
+from typing import Optional
+
+from ..enums import Gender
+from src.modules.media.default_avatar_randomizer import get_avatar_randomizer
 
 
 class ProfileCustomFields(str, Enum):
     UUID = "uuid"
 
     NAME = "name"
-    AVATAR_URL = "avatar_url"
+    AVATAR_UUID = "avatar_url"
 
-    DATA = "data"
+    BANNER_COLOR = "banner_color"
+    GENDER = "gender"
+    BIO = "bio"
+
     UPDATED_AT = "updated_at"
     USER_UUID = "user_uuid"
 
@@ -22,17 +27,23 @@ class ProfileCustomFields(str, Enum):
 
 
 class ProfileCustomEntity(BaseModel):
-    uuid: Optional[str] = Field(default=None)
+    uuid: str = Field(default_factory=lambda: str(uuid4()))
 
-    name: Optional[str] = Field(default=None)
-    avatar_url: Optional[str] = Field(default=None)
+    name: str = Field(default="Unnamed")
+    avatar_uuid: str = Field(default_factory=lambda: str(get_avatar_randomizer().get_random_avatar()))
 
-    data: List[base_data_type] = Field(default_factory=list)
-    updated_at: Optional[datetime] = Field(default=None)
+    banner_color: str = Field(default="#000000")
+
+    gender: Gender = Field(default=Gender.BEAR)
+    bio: str = Field(default="I am ameba")
+
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     user_uuid: Optional[str] = Field(default=None)
 
-    @field_serializer('avatar_url')
-    def serialize_avatar_url(self, avatar_url: Optional[str]) -> Optional[str]:
-        if not avatar_url:
-            return None
-        return f"{Settings.MEDIA_BASE_URL.rstrip('/')}/{avatar_url.lstrip('/')}"
+    @model_validator(mode='after')
+    def validate_hex(self) -> "ProfileCustomEntity":
+        if not self.banner_color.startswith("#"):
+            raise ValueError("Want to start with #")
+        if len(self.banner_color) != 7:
+            raise ValueError("Length is not correct")
+        return self

@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from src.modules.user.models.entities.user_entity import UserEntity
@@ -9,14 +9,12 @@ from src.modules.user.core.repositories.mappers.user_mapper import UserMapper
 from src.modules.user.core.repositories.user_repository import UserRepository
 from src.modules.user.core.repositories.verification_code_repository import (
     VerificationCodeRepository,
-    VerificationCodeEntity,
 )
-from src.modules.user.core.services.user_service import UserService
+from src.modules.user.core.services.auth_service import UserService
 from src.modules.user.core.services.verify_service import VerifyService
 from src.modules.user.core.client.client_sms_api import ClientSMS
-from src.modules.sessions.api.session_service_api import SessionAPIService
-from src.modules.sessions.api.models import (
-    CreateSessionRequest,
+from src.modules.user.sessions.api import SessionAPIService
+from src.modules.user.sessions.api import (
     CreateSessionResponse,
     ValidateSessionResponse,
     DeleteSessionResponse,
@@ -117,7 +115,7 @@ def mock_verify_repo():
     entity = MagicMock()
     entity.phone = "+79001234567"
     entity.code = "12345"
-    entity.expired_at = datetime.now() + timedelta(minutes=5)
+    entity.expired_at = datetime.now(timezone.utc) + timedelta(minutes=5)
 
     repo.get_by_code = AsyncMock(return_value=entity)
     repo.delete_by_phone = AsyncMock(return_value=True)

@@ -2,18 +2,14 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from src.general.repository.sql.sql_query import SqlQuery
-from src.modules.participants.core.exceptions import NotParticipant
-from src.modules.chats import ChatService, get_chat_service
 
 from .notify_message_event import NotificatorMessageEvents, get_notificator_message_event, MessageEventType
 from ..exceptions import (
-    ChecksFailed,
     DatabaseSaveFailed,
     MessageNotFoundError,
     MessageNotOwnedByUserError,
     DatabaseUpdateFailed,
-    DatabaseDeleteFailed,
-    HasNotChat,
+    DatabaseDeleteFailed, EmptyMessage,
 )
 from ..repositories.message_repository import (
     MessageRepository,
@@ -29,13 +25,8 @@ from ...models.dto.responses import (
 from ...models.entities.message_entity import MessageEntity, MessageFields
 from ...models.message_load_options import MessageLoadOptions
 
-from src.modules.participants import (
-    PermissionService,
-    get_permission_service,
-    MessageAction,
-    ResourceType,
-)
 from src.core.logger import get_logger
+
 
 logger = get_logger(__name__)
 
@@ -45,43 +36,28 @@ class MessageService:
         self,
         message_repository: Optional[MessageRepository] = None,
         notify_service: Optional[NotificatorMessageEvents] = None,
-        permission_service: Optional[PermissionService] = None,
-        chat_service: Optional[ChatService] = None,
     ):
         self._message_repository = message_repository or get_message_repository()
         self._notify_service = notify_service or get_notificator_message_event()
-        self._permission_service = permission_service or get_permission_service()
-        self._chat_service = chat_service or get_chat_service()
         self._max_limit = 100
-
-    async def _check_access(
-        self, chat_uuid: str, user_uuid: str, action: MessageAction
-    ) -> None:
-        has_chat = await self._chat_service.get_chat(chat_uuid)
-        if not has_chat:
-            raise HasNotChat()
-        try:
-            ok = await self._permission_service.validate(
-                user_uuid, chat_uuid, ResourceType.CHAT, action
-            )
-        except NotParticipant:
-            raise NotParticipant()
-        if not ok:
-            raise ChecksFailed()
 
     async def send_message(
         self, request: SendMessageRequest, user_uuid: str
     ) -> SendMessageResponse:
-        await self._check_access(request.chat_uuid, user_uuid, MessageAction.CREATE)
-
+        if not request.message_text and not request.extra_data:
+            raise EmptyMessage()
         entity = MessageEntity(
             chat_uuid=request.chat_uuid,
-            message_text=request.message_text,
+            message_text=request.message_text or "",
+            has_extra_data=request.extra_data is not None,
             extra_data=request.extra_data,
             references=request.references,
+            is_stated=request.is_stated or False,
             user_uuid=user_uuid,
             created_at=datetime.now(timezone.utc),
         )
+        if entity.extra_data is not None:
+            entity.extra_data = entity.extra_data.with_message_uuid(entity.uuid)
 
         saved_entity = await self._message_repository.save_with_relations(entity)
         if not saved_entity:
@@ -105,8 +81,6 @@ class MessageService:
 
         if message.user_uuid != user_uuid:
             raise MessageNotOwnedByUserError()
-
-        await self._check_access(message.chat_uuid, user_uuid, MessageAction.UPDATE)
 
         if request.message_text is not None:
             message.message_text = request.message_text
@@ -138,8 +112,6 @@ class MessageService:
         if message.user_uuid != user_uuid:
             raise MessageNotOwnedByUserError()
 
-        await self._check_access(message.chat_uuid, user_uuid, MessageAction.DELETE)
-
         deleted = await self._message_repository.delete_by_uuid(message_uuid)
         if not deleted:
             raise DatabaseDeleteFailed()
@@ -148,6 +120,8 @@ class MessageService:
             message=message,
             event_type=MessageEventType.DELETE,
         )
+
+        # TODO: update lastMessageRead
         return DeleteMessageResponse()
 
     async def get_message(
@@ -160,7 +134,6 @@ class MessageService:
         if not message:
             raise MessageNotFoundError()
 
-        await self._check_access(message.chat_uuid, user_uuid, MessageAction.GET)
         return message
 
     async def get_messages(
@@ -171,8 +144,6 @@ class MessageService:
             user_uuid: str,
             show_new: bool,
     ) -> GetMessagesResponse:
-        await self._check_access(chat_uuid, user_uuid, MessageAction.GET)
-
         query = SqlQuery[MessageFields]()
         query.add_filter(MessageFields.CHAT_UUID, chat_uuid)
 
@@ -231,6 +202,20 @@ class MessageService:
             user_uuid=user_uuid,
             span_start=0,
             span_end=min(limit, self._max_limit),
+        )
+
+    async def count_messages_after(
+            self, chat_uuid: str, after_uuid: Optional[str]
+    ) -> int:
+        after_created_at: Optional[datetime] = None
+        if after_uuid:
+            after_message = await self._message_repository.get_by_uuid(after_uuid)
+            if after_message:
+                after_created_at = after_message.created_at
+
+        return await self._message_repository.count_messages_after(
+            chat_uuid=chat_uuid,
+            after_created_at=after_created_at,
         )
 
 

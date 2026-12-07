@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import type { MediaDTO } from "./media";
 
 export type MessageEntity = {
     uuid: string;
@@ -7,6 +8,7 @@ export type MessageEntity = {
     created_at: string;
     updated_at?: string;
 
+    is_stated: boolean;
     has_extra_data: boolean;
 
     chat_uuid: string;
@@ -38,6 +40,7 @@ export type SendMessageRequest = {
     message_text?: string;
     extra_data?: MessageDataEntity;
     references: MessageReferenceEntity[];
+    files?: File[];
 };
 
 export type PollExtraData = {
@@ -53,11 +56,6 @@ export type InlineKeyboardExtraData = {
     rows: any[][];
 };
 
-export type ReactionsExtraData = {
-    extra_data_type: 'reactions';
-    allowed: string[];
-};
-
 export type EmbedExtraData = {
     extra_data_type: 'embed';
     url: string;
@@ -66,21 +64,21 @@ export type EmbedExtraData = {
     image?: string;
 };
 
-export type CustomExtraData = {
-    extra_data_type: 'custom';
-    data: any;
-};
-
 export type MediaExtraData = {
     extra_data_type: 'media';
-    media_uuid: string;
+    media_uuids: string[];
+    attachments: MediaDTO[];
 };
 
-export type MessageDataEntity = {
+type MessageDataBase = {
     message_uuid: string;
-    extra_data_type: 'poll' | 'inline_keyboard' | 'reactions' | 'embed' | 'custom' | 'media'
-    payload: PollExtraData | InlineKeyboardExtraData | ReactionsExtraData | EmbedExtraData | CustomExtraData | MediaExtraData;
 };
+
+export type MessageDataEntity =
+    | (MessageDataBase & { extra_data_type: 'poll'; payload: PollExtraData })
+    | (MessageDataBase & { extra_data_type: 'inline_keyboard'; payload: InlineKeyboardExtraData })
+    | (MessageDataBase & { extra_data_type: 'embed'; payload: EmbedExtraData })
+    | (MessageDataBase & { extra_data_type: 'media'; payload: MediaExtraData });
 
 export type MessageReferenceEntity = {
     uuid: string;
@@ -101,6 +99,25 @@ export type SendMessageResponse = {
 };
 
 export const sendMessage = async (data: SendMessageRequest): Promise<SendMessageResponse> => {
-    const res = await apiClient.post('/api/messages/send/', data);
+    const form = new FormData();
+
+    form.append('chat_uuid', data.chat_uuid);
+    if (data.message_text) form.append('message_text', data.message_text);
+
+    if (data.extra_data) form.append('extra_data', JSON.stringify(data.extra_data));
+    form.append('references', JSON.stringify(data.references ?? []));
+
+    data.files?.forEach((file) => form.append('files', file));
+
+    const res = await apiClient.post('/api/messages/send', form);
+    return res.data;
+};
+
+export type DeleteMessageResponse = {
+    success: boolean;
+};
+
+export const deleteMessage = async (messageUUID: string): Promise<DeleteMessageResponse> => {
+    const res = await apiClient.delete('/api/messages/' + messageUUID);
     return res.data;
 };

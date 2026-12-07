@@ -3,19 +3,28 @@ from typing import Optional
 from src.general.repository.sql.sql_base_repository import BaseRepository
 
 from .mappers.message_data_mapper import MessageDataMapper
-from ..db.message_data_db import MessageDataManager, get_message_data_manager
 from ...models.entities.message_data_entity import (
     MessageDataFields,
     MessageDataEntity,
 )
+from ...models.orm.message_data_orm import MessageDataORM
 
 
 class MessageDataRepository(
-    BaseRepository[MessageDataManager, MessageDataFields, MessageDataEntity]
+    BaseRepository[MessageDataFields, MessageDataEntity, MessageDataORM]
 ):
-    def __init__(self, manager: Optional[MessageDataManager] = None):
+    def __init__(self):
         mapper = MessageDataMapper()
-        super().__init__(manager=manager or get_message_data_manager(), mapper=mapper)
+        super().__init__(
+            mapper=mapper,
+            model=MessageDataORM,
+            identifier_field=MessageDataORM.uuid,
+            immutable_fields=[
+                MessageDataORM.uuid,
+                MessageDataORM.created_at,
+                MessageDataORM.message_uuid,
+            ],
+        )
 
 
 def get_message_data_repository() -> MessageDataRepository:

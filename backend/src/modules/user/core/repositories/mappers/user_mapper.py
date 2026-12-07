@@ -17,6 +17,8 @@ logger = get_logger(__name__)
 class UserMapper(BaseMapper[UserEntity, UserORM, UserFields]):
     field_mapping = {
         UserFields.UUID: UserORM.uuid,
+        UserFields.USERNAME: UserORM.username,
+        UserFields.EMAIL: UserORM.email,
         UserFields.PHONE_NUMBER: UserORM.phone_number_encrypted,
         UserFields.PHONE_NUMBER_HASH: UserORM.phone_number_hash,
         UserFields.PHONE_NUMBER_MASK: UserORM.phone_number_mask,
@@ -26,6 +28,8 @@ class UserMapper(BaseMapper[UserEntity, UserORM, UserFields]):
 
     reverse_field_mapping = {
         UserORM.uuid: UserFields.UUID,
+        UserORM.username: UserFields.USERNAME,
+        UserORM.email: UserFields.EMAIL,
         UserORM.phone_number_encrypted: UserFields.PHONE_NUMBER,
         UserORM.phone_number_hash: UserFields.PHONE_NUMBER_HASH,
         UserORM.phone_number_mask: UserFields.PHONE_NUMBER_MASK,
@@ -71,6 +75,8 @@ class UserMapper(BaseMapper[UserEntity, UserORM, UserFields]):
 
         return UserORM(
             uuid=entity.uuid,
+            username=entity.username,
+            email=entity.email,
             phone_number_encrypted=phone_encrypted,
             phone_number_hash=phone_hash,
             phone_number_mask=phone_mask,
@@ -90,6 +96,8 @@ class UserMapper(BaseMapper[UserEntity, UserORM, UserFields]):
 
         return UserEntity(
             uuid=orm.uuid,
+            username=orm.username,
+            email=orm.email,
             phone_number=phone_number if phone_number is not None else "",
             created_at=orm.created_at,
             updated_at=orm.updated_at,

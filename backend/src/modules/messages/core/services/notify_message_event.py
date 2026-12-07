@@ -2,7 +2,7 @@ from typing import Optional
 from enum import Enum
 
 from src.general.repository.sql.sql_query import SqlQuery
-from src.modules.chats.core.services.chat_service import ChatService, get_chat_service
+from src.modules.chats.participants import get_permission_service, PermissionService
 from ..repositories.message_repository import MessageRepository, get_message_repository
 from ...models.entities.message_entity import MessageFields, MessageEntity
 
@@ -19,9 +19,9 @@ class MessageEventType(str, Enum):
 
 
 class NotificatorMessageEvents:
-    def __init__(self, _message_repository: Optional[MessageRepository] = None, chat_service: Optional[ChatService] = None, notification_service: Optional[EventNotificationService] = None):
+    def __init__(self, _message_repository: Optional[MessageRepository] = None, permission_service: Optional[PermissionService] = None, notification_service: Optional[EventNotificationService] = None):
         self._message_repository = _message_repository or get_message_repository()
-        self._chat_service = chat_service or get_chat_service()
+        self._participants = permission_service or get_permission_service()
         self._notification_service = notification_service or get_notification_event_service()
 
     async def notify_about_message_event_by_uuid(self, message_uuid: str, event_type: MessageEventType):
@@ -31,24 +31,30 @@ class NotificatorMessageEvents:
         await self.notify_about_message_event(message, event_type)
 
     async def notify_about_message_event(self, message: MessageEntity, event_type: MessageEventType):
-        user_uuids = await self._chat_service.get_participant_uuids(message.chat_uuid)
+        participants = await self._participants.get_by_resource(message.chat_uuid)
+        user_uuids = []
+        for p in participants:
+            user_uuids.append(p.user_uuid)
 
         if event_type == MessageEventType.DELETE:
             await self._notification_service.notify_users(
                 user_uuids=user_uuids or [],
                 notification={
                     "type": event_type.value,
-                    "data": message.uuid,
+                    "data": {
+                        "chat_uuid": message.chat_uuid,
+                        "message_uuid": message.uuid,
+                    },
                 },
             )
-
-        await self._notification_service.notify_users(
-            user_uuids=user_uuids or [],
-            notification={
-                "type": event_type.value,
-                "data": message.model_dump(mode="json"),
-            },
-        )
+        else:
+            await self._notification_service.notify_users(
+                user_uuids=user_uuids or [],
+                notification={
+                    "type": event_type.value,
+                    "data": message.model_dump(mode="json"),
+                },
+            )
 
 
 def get_notificator_message_event() -> NotificatorMessageEvents:

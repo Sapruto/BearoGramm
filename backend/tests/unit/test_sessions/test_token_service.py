@@ -1,9 +1,9 @@
 import pytest
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from unittest.mock import patch
 import jwt
 
-from src.modules.sessions.core.services.token_service import TokenService
+from src.modules.user.sessions.core.services import TokenService
 
 
 @pytest.mark.unit
@@ -35,7 +35,7 @@ class TestTokenService:
 
     def test_verify_token_expired(self, token_service):
         with patch(
-            "src.modules.sessions.core.services.token_service.jwt.decode"
+            "src.modules.sessions.core.exports.token_service.jwt.decode"
         ) as mock_decode:
             mock_decode.side_effect = jwt.ExpiredSignatureError("Token expired")
 
@@ -45,7 +45,7 @@ class TestTokenService:
 
     def test_verify_token_invalid(self, token_service):
         with patch(
-            "src.modules.sessions.core.services.token_service.jwt.decode"
+            "src.modules.sessions.core.exports.token_service.jwt.decode"
         ) as mock_decode:
             mock_decode.side_effect = jwt.InvalidTokenError("Invalid token")
 
@@ -64,7 +64,7 @@ class TestTokenService:
 
     def test_decode_token_invalid(self, token_service):
         with patch(
-            "src.modules.sessions.core.services.token_service.jwt.decode"
+            "src.modules.sessions.core.exports.token_service.jwt.decode"
         ) as mock_decode:
             mock_decode.side_effect = Exception("Decode error")
 
@@ -73,7 +73,7 @@ class TestTokenService:
             assert payload is None
 
     def test_get_token_service(self):
-        from src.modules.sessions.core.services.token_service import get_token_service
+        from src.modules.user.sessions.core.services import get_token_service
 
         service = get_token_service()
         assert isinstance(service, TokenService)

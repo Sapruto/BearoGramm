@@ -4,8 +4,6 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock
 
 from src.modules.chats.core.services.chat_service import ChatService, get_chat_service
-from src.modules.user import UserEntity
-from src.modules.chats.chat_types.base.exceptions import ChatNotFoundError, UserNotParticipantError
 
 
 @pytest.mark.unit

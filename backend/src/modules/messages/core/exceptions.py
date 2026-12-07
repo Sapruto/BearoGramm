@@ -40,3 +40,8 @@ class DatabaseUpdateFailed(MessageException):
 class DatabaseDeleteFailed(MessageException):
     def __init__(self, message: str = "Failed to delete message from the database"):
         super().__init__(message)
+
+
+class EmptyMessage(MessageException):
+    def __init__(self, message: str = "Can't send an empty message"):
+        super().__init__(message)

@@ -5,7 +5,7 @@ import type { MessageEntity } from './messages';
 export type WSMessage =
     | { type: 'message_created'; data: MessageEntity }
     | { type: 'message_updated'; data: MessageEntity }
-    | { type: 'message_deleted'; data: MessageEntity }
+    | { type: 'message_deleted'; data: { chat_uuid: string, message_uuid: string } }
     | {
         type: 'typing';
         data: { user_uuid: string, chat_uuid: string }
@@ -14,6 +14,16 @@ export type WSMessage =
         type: 'user_online';
         data: { user_uuid: string, online: boolean }
     }
+    | {
+        type: 'chat_created';
+        data: { chat_uuid: string };
+    }
+    | {
+        type: 'chat_deleted';
+        data: { chat_uuid: string };
+    }
+    | { type: 'friends:new_request'; data: any; }
+    | { type: 'friends:changed_status'; data: any; }
 
 type WSHandler = (msg: WSMessage) => void;
 
