@@ -1,3 +1,4 @@
+import { formatBytes } from '@/shared/lib/formatBytes';
 import { create } from 'zustand';
 
 export type DraftAttachment = {
@@ -17,11 +18,6 @@ type AttachmentsState = {
     clear: (chatUUID: string) => void;
 };
 
-const formatSize = (bytes: number) =>
-    bytes < 1024 * 1024
-        ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-        : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-
 export const useAttachmentsStore = create<AttachmentsState>((set, get) => ({
     byChat: {},
 
@@ -35,7 +31,7 @@ export const useAttachmentsStore = create<AttachmentsState>((set, get) => ({
                         id: crypto.randomUUID(),
                         file,
                         name: file.name,
-                        meta: formatSize(file.size),
+                        meta: formatBytes(file.size),
                         previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
                     })),
                 ],

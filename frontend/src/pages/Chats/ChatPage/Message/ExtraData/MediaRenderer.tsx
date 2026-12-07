@@ -1,5 +1,6 @@
 import type { MediaDTO } from "@/shared/api/media";
 import type { MediaExtraData } from "@/shared/api/messages";
+import { formatBytes } from "@/shared/lib/formatBytes";
 import { Attachment, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle, AttachmentTrigger } from "@/vendor/ui/attachment";
 import { FileIcon } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -13,18 +14,6 @@ type Props = {
 const isImage = (m: MediaDTO) => m.content_type?.startsWith("image/") ?? false;
 const isVideo = (m: MediaDTO) => m.content_type?.startsWith("video/") ?? false;
 const isAudio = (m: MediaDTO) => m.content_type?.startsWith("audio/") ?? false;
-
-const formatBytes = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`;
-    const units = ["KB", "MB", "GB", "TB"];
-    let value = bytes / 1024;
-    let i = 0;
-    while (value >= 1024 && i < units.length - 1) {
-        value /= 1024;
-        i++;
-    }
-    return `${value.toFixed(value < 10 ? 1 : 0)} ${units[i]}`;
-};
 
 const gridClass = (count: number) => {
     if (count === 1) return "grid-cols-1";
