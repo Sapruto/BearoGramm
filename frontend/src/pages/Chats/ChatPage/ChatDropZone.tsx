@@ -1,10 +1,9 @@
+import { EXCEEDS_MAX_FILE_SIZE_MESSAGE, MAX_FILE_SIZE } from '@/shared/constants';
 import { useAttachmentsStore } from '@/store/attachmentsStore';
 import { UploadCloud } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useDropzone } from 'react-dropzone';
 import toast from 'react-hot-toast';
-
-export const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 type Props = {
     chatUUID: string;
@@ -27,9 +26,7 @@ const ChatDropZone = ({ chatUUID, children }: Props) => {
 
             rejections.forEach(({ file, errors }) => {
                 if (errors.some(error => error.code === 'file-too-large')) {
-                    toast.error(
-                        `"${file.name}" exceeds the 25 MB size limit`,
-                    );
+                    toast.error(EXCEEDS_MAX_FILE_SIZE_MESSAGE(file.name));
                 }
             });
         },

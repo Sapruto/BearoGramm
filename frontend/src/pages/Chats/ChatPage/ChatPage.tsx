@@ -5,20 +5,21 @@ import { updateChatUnreadCount } from '@/shared/lib/useUpdateChatUnreadCount';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useParams } from 'react-router-dom';
 import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
-import type { MessageEntity } from '../../../shared/api/messages';
+import type { MessageEntity, PollExtraData } from '../../../shared/api/messages';
 import { useGetMessages } from '../../../shared/hooks/messages/useGetMessages';
 import { useSendMessage } from '../../../shared/hooks/messages/useSendMessage';
 import { useGetChatPartner } from '../../../shared/hooks/personal/useGetChatPartner';
 import { useGetMyProfile } from '../../../shared/hooks/profile/useGetMyProfile';
 import { useAuthStore } from '../../../store/authStore';
 import Attachments from './Attachments';
+import ChatDropZone from './ChatDropZone';
 import ChatHeader from './ChatHeader';
 import { ChatHeaderSkeleton } from './ChatHeaderSkeleton';
 import { ChatSkeleton } from './ChatSkeleton';
 import ChatMessage from './Message/ChatMessage';
 import MessageInput from './MessageInput';
+import type { PollDraft } from './PollForm';
 import TypingIndicator from './TypingIndicator/TypingIndicator';
-import ChatDropZone from './ChatDropZone';
 
 const INITIAL_COUNT = 30;
 const HISTORY_COUNT = 20;
@@ -187,6 +188,19 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
         });
     };
 
+    const handleCreatePoll = (draft: PollDraft) => {
+        const poll: PollExtraData = { ...draft, extra_data_type: 'poll' };
+        sendMessage({
+            chat_uuid: chatUUID,
+            references: [],
+            extra_data: {
+                message_uuid: '',
+                extra_data_type: 'poll',
+                payload: poll
+            }
+        })
+    };
+
     const loadMore = useCallback(() => {
         if (hasPreviousPage && !isFetchingPreviousPage) {
             fetchPreviousPage();
@@ -202,7 +216,7 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
                         <ChatSkeleton key={i} />
                     ))}
                 </div>
-                <MessageInput onSend={handleSend} chatUUID={chatUUID} />
+                <MessageInput onSend={handleSend} onCreatePoll={handleCreatePoll} chatUUID={chatUUID} />
             </div>
         );
     }
@@ -214,7 +228,7 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
                 <div className="flex-1 min-h-0">
                     <HistoryBeginLabel name={partnerName} />
                 </div>
-                <MessageInput onSend={handleSend} chatUUID={chatUUID} />
+                <MessageInput onSend={handleSend} onCreatePoll={handleCreatePoll} chatUUID={chatUUID} />
             </div>
         );
     }
@@ -266,7 +280,7 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
             </div>
 
             <Attachments chatUUID={chatUUID} />
-            <MessageInput onSend={handleSend} chatUUID={chatUUID} />
+            <MessageInput onSend={handleSend} onCreatePoll={handleCreatePoll} chatUUID={chatUUID} />
         </div>
     );
 };

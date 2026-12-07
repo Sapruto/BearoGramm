@@ -56,22 +56,12 @@ export type InlineKeyboardExtraData = {
     rows: any[][];
 };
 
-export type ReactionsExtraData = {
-    extra_data_type: 'reactions';
-    allowed: string[];
-};
-
 export type EmbedExtraData = {
     extra_data_type: 'embed';
     url: string;
     title?: string;
     description?: string;
     image?: string;
-};
-
-export type CustomExtraData = {
-    extra_data_type: 'custom';
-    data: any;
 };
 
 export type MediaExtraData = {
@@ -87,9 +77,7 @@ type MessageDataBase = {
 export type MessageDataEntity =
     | (MessageDataBase & { extra_data_type: 'poll'; payload: PollExtraData })
     | (MessageDataBase & { extra_data_type: 'inline_keyboard'; payload: InlineKeyboardExtraData })
-    | (MessageDataBase & { extra_data_type: 'reactions'; payload: ReactionsExtraData })
     | (MessageDataBase & { extra_data_type: 'embed'; payload: EmbedExtraData })
-    | (MessageDataBase & { extra_data_type: 'custom'; payload: CustomExtraData })
     | (MessageDataBase & { extra_data_type: 'media'; payload: MediaExtraData });
 
 export type MessageReferenceEntity = {
