@@ -173,7 +173,9 @@ class MessageUseCases:
                     media_type=MediaType.ATTACHMENT,
                     content_type=file.content_type
                 )
-                attachment_uuids.append(media_dto.media.uuid)
+                if media_dto:
+                    if media_dto.media:
+                        attachment_uuids.append(media_dto.media.uuid)
             request.extra_data = MessageDataEntity(
                 extra_data_type=ExtraDataType.MEDIA,
                 payload=MediaExtraData(

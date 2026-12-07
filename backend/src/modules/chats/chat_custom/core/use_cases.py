@@ -37,8 +37,6 @@ class ChatCustomUseCase:
 
         entity = ChatCustomEntity(uuid=request.chat_uuid)
 
-        if request.
-
         await self._chat_custom_protocol.save(entity)
 
     async def get_chat_custom(self, chat_uuid: str) -> Optional[ChatCustomEntity]:
