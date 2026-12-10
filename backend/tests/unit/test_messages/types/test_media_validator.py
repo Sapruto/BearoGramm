@@ -71,4 +71,4 @@ class TestMediaValidator:
 
     def test_update_config(self, media_validator):
         media_validator.update_config(max_file_size=2048)
-        assert media_validator.config.max_file_size == 2048
+        assert media_validator.config.max_file_size_in_bytes == 2048

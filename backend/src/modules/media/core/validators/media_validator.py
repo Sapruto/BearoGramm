@@ -27,7 +27,7 @@ TEXT_BASED_MIMES = {
 
 class MediaValidator:
     def __init__(self):
-        self.max_file_size = Settings.MEDIA_VALIDATOR.MAX_FILE_SIZE_IN_BYTES
+        self.max_file_size_in_bytes = Settings.MEDIA_VALIDATOR.MAX_FILE_SIZE_IN_MB * 1024 * 1024
         self._magic = magic.Magic(mime=True)
 
     @staticmethod
@@ -51,8 +51,8 @@ class MediaValidator:
         if not content:
             return False, "File is empty"
 
-        if len(content) > self.max_file_size:
-            size_mb = self.max_file_size // (1024 * 1024)
+        if len(content) > self.max_file_size_in_bytes:
+            size_mb = self.max_file_size_in_bytes // (1024 * 1024)
             return False, f"File too large. Maximum size: {size_mb}MB"
 
         if media_type == MediaType.IMAGE:
@@ -131,7 +131,7 @@ class MediaValidator:
         return Path(filename).suffix.lower()
 
     def is_within_size_limit(self, content: bytes) -> bool:
-        return len(content) <= self.max_file_size
+        return len(content) <= self.max_file_size_in_bytes
 
 
 def get_default_media_validator() -> MediaValidator:

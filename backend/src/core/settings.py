@@ -91,7 +91,7 @@ class MediaStorageSettings(BaseSettings):
 
 
 class MediaValidatorSettings(BaseSettings):
-    MAX_FILE_SIZE_IN_BYTES: int = Field(default=50 * 1024 * 1024, gt=0)
+    MAX_FILE_SIZE_IN_MB: int = Field(default=50 * 1024 * 1024, gt=0)
 
     model_config = {"extra": "ignore"}
 
