@@ -39,7 +39,11 @@
         }
     },
     "MEDIA_VALIDATOR": {
-        "MAX_FILE_SIZE_IN_BYTES": 52428800
+        "MAX_FILE_SIZE_IN_MB": 50
+    },
+
+    "MESSAGES": {
+        "MAX_LIMIT": 100
     },
 
     "CLIENT_SMS_TYPE": "test",

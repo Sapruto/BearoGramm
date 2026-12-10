@@ -1,27 +1,22 @@
+import hashlib
 import mimetypes
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Optional
 from uuid import uuid4
-import hashlib
-import magic
-from py_svg_hush import filter_svg
-
-from sqlalchemy.exc import IntegrityError
 
 from src.core.logger import get_logger
 from src.core.paths import STATIC_ROOT
 from src.core.settings import Settings
 from src.general.repository.sql.sql_query import SqlQuery
-
-from ..validators.media_validator import MediaValidator, get_default_media_validator
-from ..storages.storage_api import StorageAPI, get_storage_api
-from ..exceptions import NotFoundError
-
+from src.general.uow.uow_mixin import UowMixin
+from ..exceptions import NotFoundError, InvalidMedia, StorageUploadException, RepositorySaveException
 from ..repositories.media_repository import (
     MediaRepository,
     get_media_repository,
 )
+from ..storages.storage_api import StorageAPI, get_storage_api
+from ..validators.media_validator import MediaValidator, get_default_media_validator
 from ...models.dto import (
     MediaDTO,
     UploadMediaResponse,
@@ -33,16 +28,41 @@ from ...models.media_entity import MediaEntity, MediaFields
 logger = get_logger(__name__)
 
 
-class MediaService:
+class MediaService(UowMixin):
     def __init__(
-        self,
-        storage: Optional[StorageAPI] = None,
-        validator: Optional[MediaValidator] = None,
-        repository: Optional[MediaRepository] = None,
+            self,
+            storage: Optional[StorageAPI] = None,
+            validator: Optional[MediaValidator] = None,
+            repository: Optional[MediaRepository] = None,
     ):
         self._storage = storage or get_storage_api()
         self._validator = validator or get_default_media_validator()
         self._repository = repository or get_media_repository()
+
+        self._in_uow = False
+        self._uploaded_keys: set[str] = set()
+        self._keys_to_delete: set[str] = set()
+
+    async def _unload_quietly(self, keys: set[str]) -> None:
+        for key in keys:
+            try:
+                await self._storage.unload_file(key)
+            except Exception as e:
+                logger.error(f"Storage unload failed key={key}: {e}")
+
+    async def _delete_from_storage(self, key: str) -> None:
+        if self._in_uow:
+            self._keys_to_delete.add(key)
+        else:
+            await self._storage.unload_file(key)
+
+    def _track_upload(self, key: str) -> None:
+        if not self._in_uow:
+            return
+        if key in self._keys_to_delete:
+            self._keys_to_delete.discard(key)
+        else:
+            self._uploaded_keys.add(key)
 
     @staticmethod
     def _make_media_uuid() -> str:
@@ -60,18 +80,34 @@ class MediaService:
     def _make_full_url(url: str):
         return Settings.MEDIA_BASE_URL + "/" + url
 
+    @staticmethod
+    def _to_dto(entity: MediaEntity) -> MediaDTO:
+        return MediaDTO(
+            uuid=entity.uuid,
+            filename=entity.filename,
+            url=entity.full_url,
+            content_type=entity.content_type,
+            size=entity.size,
+            uploaded_at=entity.created_at,
+            castrated_url=entity.url,
+        )
+
     async def _validate_file_or_delete(self, entity: MediaEntity) -> bool:
         if entity.is_server_file:
             return True
 
         if entity.ptrs < 0 or (entity.updated_at is not None and entity.ptrs == 0):
-            await self._repository.delete(SqlQuery[MediaFields]().add_filter(field=MediaFields.UUID, value=entity.uuid))
-            await self._storage.unload_file(entity.filename)
+            await self._repository.delete(
+                SqlQuery[MediaFields]().add_filter(field=MediaFields.UUID, value=entity.uuid)
+            )
+            await self._delete_from_storage(self._storage_key_from_url(entity.url))
             return False
         return True
 
     async def _get_or_raise(self, media_uuid: str) -> MediaEntity:
-        entity = await self._repository.get(SqlQuery[MediaFields]().add_filter(field=MediaFields.UUID, value=media_uuid))
+        entity = await self._repository.get(
+            SqlQuery[MediaFields]().add_filter(field=MediaFields.UUID, value=media_uuid)
+        )
 
         if not entity:
             raise NotFoundError(f"Media not found: {media_uuid}")
@@ -80,17 +116,6 @@ class MediaService:
             raise NotFoundError(f"Media deleted because ptrs is zero: {media_uuid}")
 
         return entity
-
-    def _to_dto(self, entity: MediaEntity) -> MediaDTO:
-        return MediaDTO(
-            uuid=entity.uuid,
-            filename=entity.filename,
-            url=entity.full_url,
-            content_type=entity.content_type,
-            size=entity.size,
-            uploaded_at=entity.created_at,
-            castrated_url=entity.url
-        )
 
     async def upload_media(
             self,
@@ -105,16 +130,18 @@ class MediaService:
         )
         if not is_valid:
             logger.warning(f"Media validation failed: {err}")
-            return UploadMediaResponse(success=False, error=err)
+            raise InvalidMedia()
 
         is_valid, err = self._validator.validate_other(content, content_type, media_type)
         if not is_valid:
             logger.warning(f"Media validation failed: {err}")
-            return UploadMediaResponse(success=False, error=err)
+            raise InvalidMedia()
 
         media_hash = self._compute_hash(content)
 
-        existing = await self._repository.get(SqlQuery[MediaFields]().add_filter(MediaFields.HASH, media_hash))
+        existing = await self._repository.get(
+            SqlQuery[MediaFields]().add_filter(MediaFields.HASH, media_hash)
+        )
         if existing:
             return UploadMediaResponse(success=True, media=self._to_dto(existing), exists=True)
 
@@ -125,9 +152,10 @@ class MediaService:
         )
         if not ok or not url:
             logger.error(f"Media upload failed: {url}")
-            return UploadMediaResponse(
-                success=False, error=url or "Upload failed"
-            )
+            raise StorageUploadException()
+
+        key = self._storage_key_from_url(url)
+        self._track_upload(key)
 
         entity = MediaEntity(
             uuid=self._make_media_uuid(),
@@ -146,23 +174,12 @@ class MediaService:
 
         try:
             saved = await self._repository.save(entity)
-        except IntegrityError:
-            logger.warning(f"Race on hash={media_hash}, falling back to existing")
-            try:
-                await self._storage.unload_file(self._storage_key_from_url(url))
-            except Exception as rollback_err:
-                logger.error(f"Rollback storage unload failed: {rollback_err}")
-            existing = await self._repository.get_by_hash(media_hash)
-            if existing:
-                return UploadMediaResponse(success=True, media=self._to_dto(existing))
-            return UploadMediaResponse(success=False, error="Persistence race failed")
         except Exception as e:
             logger.error(f"Failed to persist media: {e}")
-            try:
-                await self._storage.unload_file(self._storage_key_from_url(url))
-            except Exception as rollback_err:
-                logger.error(f"Rollback storage unload failed: {rollback_err}")
-            return UploadMediaResponse(success=False, error="Persistence failed")
+            if self._in_uow:
+                raise
+            await self._unload_quietly({key})
+            raise RepositorySaveException()
 
         return UploadMediaResponse(success=True, media=self._to_dto(saved))
 
@@ -195,11 +212,13 @@ class MediaService:
         content = full_path.read_bytes()
         media_hash = self._compute_hash(content)
 
-        entity = await self._repository.get(SqlQuery[MediaFields]().add_filter(field=MediaFields.HASH, value=media_hash))
+        entity = await self._repository.get(
+            SqlQuery[MediaFields]().add_filter(field=MediaFields.HASH, value=media_hash)
+        )
         if entity:
             return entity.uuid
 
-        media_uuid = str(uuid4())
+        media_uuid = self._make_media_uuid()
         entity = MediaEntity(
             uuid=media_uuid,
             full_url=full_url,
@@ -222,31 +241,27 @@ class MediaService:
             else:
                 logger.info(f"media already exists uuid={media_uuid}")
         except Exception as e:
+            if self._in_uow:
+                raise
             logger.warning(f"media save skipped uuid={media_uuid}: {e}")
 
         return media_uuid
 
     async def add_ptr(self, media_uuid: str) -> bool:
         entity = await self._get_or_raise(media_uuid)
-        if entity:
-            entity.ptrs += 1
-            await self._repository.save(entity)
+        entity.ptrs += 1
+        await self._repository.save(entity)
         return True
 
     async def remove_ptr(self, media_uuid: str) -> bool:
         entity = await self._get_or_raise(media_uuid)
-        if entity:
-            entity.ptrs -= 1
-            if not await self._validate_file_or_delete(entity):
-                return True
+        entity.ptrs -= 1
+        if await self._validate_file_or_delete(entity):
             await self._repository.save(entity)
         return True
 
     async def media_exists(self, media_uuid: str) -> MediaExistsResponse:
         entity = await self._get_or_raise(media_uuid)
-        if not entity:
-            return MediaExistsResponse(exists=False)
-
         storage_key = self._storage_key_from_url(entity.url)
         exists = await self._storage.storage_impl.file_exists(storage_key)
         return MediaExistsResponse(exists=exists, filename=entity.filename)
@@ -262,22 +277,71 @@ class MediaService:
             return None
 
         if entity.ptrs == 0:
-            await self._repository.delete(SqlQuery[MediaFields]().add_filter(field=MediaFields.URL, value=entity.url))
+            await self._repository.delete(
+                SqlQuery[MediaFields]().add_filter(field=MediaFields.URL, value=entity.url)
+            )
             return None
 
         return self._to_dto(entity)
 
     async def verify_avatar_url(self, avatar_url: str) -> bool:
-        media = await self._repository.get(SqlQuery[MediaFields](value=avatar_url, field=MediaFields.URL))
-        if not media:
-            return False
-        return media.media_type == MediaType.IMAGE
+        return await self.verify_avatar_url_and_get(avatar_url) is not None
 
     async def verify_avatar_url_and_get(self, avatar_url: str) -> Optional[MediaDTO]:
-        media = await self._repository.get(SqlQuery[MediaFields](value=avatar_url, field=MediaFields.URL))
+        media = await self._repository.get(
+            SqlQuery[MediaFields](value=avatar_url, field=MediaFields.URL)
+        )
         if not media or media.media_type != MediaType.IMAGE:
             return None
         return self._to_dto(media)
+
+    async def begin_uow(self) -> None:
+        if self._in_uow:
+            raise RuntimeError("UoW already started")
+        await self._repository.begin_uow()
+        self._in_uow = True
+        self._uploaded_keys.clear()
+        self._keys_to_delete.clear()
+
+    async def commit(self) -> bool:
+        if not self._in_uow:
+            raise RuntimeError("UoW is not started")
+        try:
+            committed = await self._repository.commit()
+        except Exception:
+            await self.roll_back()
+            raise
+
+        if not committed:
+            await self.roll_back()
+            return False
+
+        keys_to_delete = set(self._keys_to_delete)
+        self._uploaded_keys.clear()
+        self._keys_to_delete.clear()
+        await self._unload_quietly(keys_to_delete)
+        return True
+
+    async def roll_back(self) -> None:
+        if not self._in_uow:
+            return
+        uploaded = set(self._uploaded_keys)
+        self._uploaded_keys.clear()
+        self._keys_to_delete.clear()
+        try:
+            await self._repository.roll_back()
+        finally:
+            await self._unload_quietly(uploaded)
+
+    async def end_uow(self) -> None:
+        if not self._in_uow:
+            return
+        try:
+            if self._uploaded_keys or self._keys_to_delete:
+                await self.roll_back()
+        finally:
+            self._in_uow = False
+            await self._repository.end_uow()
 
 
 def get_media_service() -> MediaService:

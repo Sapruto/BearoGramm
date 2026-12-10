@@ -91,7 +91,13 @@ class MediaStorageSettings(BaseSettings):
 
 
 class MediaValidatorSettings(BaseSettings):
-    MAX_FILE_SIZE_IN_MB: int = Field(default=50 * 1024 * 1024, gt=0)
+    MAX_FILE_SIZE_IN_MB: int = Field(default=50, gt=0)
+
+    model_config = {"extra": "ignore"}
+
+
+class MessagesSettings(BaseSettings):
+    MAX_LIMIT: int = Field(default=100)
 
     model_config = {"extra": "ignore"}
 
@@ -162,6 +168,7 @@ class SettingsModel(BaseSettings):
     DATABASE: DatabaseSettings = Field(default_factory=DatabaseSettings)
     MEDIA_STORAGE: MediaStorageSettings = Field(default_factory=MediaStorageSettings)
     MEDIA_VALIDATOR: MediaValidatorSettings = Field(default_factory=MediaValidatorSettings)
+    MESSAGES: MessagesSettings = Field(default_factory=MessagesSettings)
     JWT: JWTSettings = Field(default_factory=JWTSettings)
     ENCRYPTER: EncrypterSettings = Field(default_factory=EncrypterSettings)
     PHONE: PhoneSettings = Field(default_factory=PhoneSettings)

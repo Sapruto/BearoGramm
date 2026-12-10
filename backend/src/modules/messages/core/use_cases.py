@@ -1,11 +1,24 @@
+from datetime import datetime, timezone
 from typing import Optional, Protocol, List
 
 from fastapi import UploadFile
 
+from src.core.settings import Settings
+from src.general.uow.unit_of_work import UnitOfWork
+from src.general.uow.uow_mixin import UowMixin
+from src.general.uow.uow_protocol import UowProtocol
 from .exceptions import (
     ChecksFailed,
     HasNotChat,
+    DatabaseSaveFailed,
+    DatabaseUpdateFailed,
+    DatabaseDeleteFailed,
+    EmptyMessage,
+    MessageNotFoundError,
+    MessageNotOwnedByUserError,
 )
+from .repositories.message_repository import MessageRepository
+from .services.notify_message_event import NotificatorMessageEvents, MessageEventType
 from ..models.dto.requests import SendMessageRequest, UpdateMessageRequest
 from ..models.dto.responses import (
     SendMessageResponse,
@@ -14,18 +27,15 @@ from ..models.dto.responses import (
     DeleteMessageResponse,
 )
 from ..models.entities.message_data_entity import MessageDataEntity
-from ..models.entities.message_entity import MessageEntity
-
-from src.modules.chats.core.models.entities.chat_entity import ChatEntity
-from src.modules.chats.participants import (
-    MessageAction,
-    ResourceType,
-    NotParticipant,
-)
-from src.core.logger import get_logger
+from ..models.entities.message_entity import MessageEntity, MessageFields
 from ..models.enums.extra_data_type import ExtraDataType
 from ..models.extra_data import MediaExtraData
+from ..models.message_load_options import MessageLoadOptions
+
+from src.general.repository.sql.sql_query import SqlQuery
+from src.modules.chats.participants import MessageAction, ResourceType
 from src.modules.chats.reading.models.entities.chat_reading_entity import ChatReadingEntity
+from src.core.logger import get_logger
 from ...media.models.dto import UploadMediaResponse
 from ...media.models.enums import MediaType
 
@@ -48,62 +58,6 @@ class ChatProtocol(Protocol):
         pass
 
 
-class MessageProtocol(Protocol):
-    async def send_message(
-        self, request: SendMessageRequest, user_uuid: str
-    ) -> SendMessageResponse:
-        pass
-
-    async def update_message(
-        self, request: UpdateMessageRequest, user_uuid: str
-    ) -> UpdateMessageResponse:
-        pass
-
-    async def delete_message(
-        self, message_uuid: str, user_uuid: str
-    ) -> DeleteMessageResponse:
-        pass
-
-    async def get_message(
-        self, message_uuid: str, user_uuid: str
-    ) -> MessageEntity:
-        pass
-
-    async def get_messages(
-        self,
-        chat_uuid: str,
-        limit: int,
-        offset: int,
-        user_uuid: str,
-        show_new: bool,
-    ) -> GetMessagesResponse:
-        pass
-
-    async def get_around_message(
-        self,
-        message_uuid: str,
-        user_uuid: str,
-        span_start: int,
-        span_end: int,
-    ) -> GetMessagesResponse:
-        pass
-
-    async def get_messages_before(
-        self, before_uuid: str, limit: int, user_uuid: str
-    ) -> GetMessagesResponse:
-        pass
-
-    async def get_messages_after(
-        self, after_uuid: str, limit: int, user_uuid: str
-    ) -> GetMessagesResponse:
-        pass
-
-    async def count_messages_after(
-        self, chat_uuid: str, after_uuid: Optional[str]
-    ) -> int:
-        pass
-
-
 class MarkReadProtocol(Protocol):
     async def mark_read(
         self,
@@ -114,14 +68,14 @@ class MarkReadProtocol(Protocol):
         pass
 
 
-class MediaProtocol(Protocol):
+class MediaProtocol(UowProtocol, Protocol):
     async def upload_media_and_add_ptr(
-            self,
-            content: bytes,
-            filename: str,
-            media_type: MediaType,
-            content_type: str,
-            is_server_file: bool = False,
+        self,
+        content: bytes,
+        filename: str,
+        media_type: MediaType,
+        content_type: str,
+        is_server_file: bool = False,
     ) -> UploadMediaResponse:
         pass
 
@@ -130,134 +84,222 @@ class MediaProtocol(Protocol):
 
 
 class MessageUseCases:
+    _max_limit = Settings.MESSAGES.MAX_LIMIT
+
     def __init__(
         self,
         permission_protocol: PermissionProtocol,
         chat_protocol: ChatProtocol,
-        message_protocol: MessageProtocol,
         mark_read_protocol: MarkReadProtocol,
         media_protocol: MediaProtocol,
+        message_repository: MessageRepository,
+        notify_service: NotificatorMessageEvents,
     ):
         self._permission_protocol = permission_protocol
         self._chat_protocol = chat_protocol
-        self._message_protocol = message_protocol
         self._mark_read_protocol = mark_read_protocol
         self._media_protocol = media_protocol
+        self._message_repository = message_repository
+        self._notify_service = notify_service
 
     async def _check_access(
         self, chat_uuid: str, user_uuid: str, action: MessageAction
     ) -> None:
-        has_chat = await self._chat_protocol.exists_by_chat_uuid(chat_uuid)
-        if not has_chat:
+        if not await self._chat_protocol.exists_by_chat_uuid(chat_uuid):
             raise HasNotChat()
-        try:
-            ok = await self._permission_protocol.validate(
-                user_uuid, chat_uuid, ResourceType.CHAT, action
-            )
-        except NotParticipant:
-            raise NotParticipant()
+        ok = await self._permission_protocol.validate(
+            user_uuid, chat_uuid, ResourceType.CHAT, action
+        )
         if not ok:
             raise ChecksFailed()
 
-    async def _mini_upload(self, files: Optional[List[UploadFile]]) -> Optional[MessageDataEntity]:
-        if files:
-            #TODO 2 rename MEDIA_EXTRA_DATA to ATTACHEMENT, becaus this may be all files
-            attachment_uuids = []
-            for file in files:
-                media_dto = await self._media_protocol.upload_media_and_add_ptr(
-                    content=await file.read(),
-                    filename=file.filename or "file",
-                    media_type=MediaType.ATTACHMENT,
-                    content_type=file.content_type
-                )
-                if media_dto:
-                    if media_dto.media:
-                        attachment_uuids.append(media_dto.media.uuid)
-            extra_data = MessageDataEntity(
-                extra_data_type=ExtraDataType.MEDIA,
-                payload=MediaExtraData(
-                    media_uuids=attachment_uuids
-                )
+    async def _get_message_or_raise(
+        self, message_uuid: str, load_options: MessageLoadOptions
+    ) -> MessageEntity:
+        message = await self._message_repository.get_by_uuid(
+            message_uuid, load_options=load_options
+        )
+        if not message:
+            raise MessageNotFoundError()
+        return message
+
+    async def _get_own_message(
+        self, message_uuid: str, user_uuid: str, action: MessageAction
+    ) -> MessageEntity:
+        message = await self._get_message_or_raise(
+            message_uuid, MessageLoadOptions(extra=True)
+        )
+        await self._check_access(message.chat_uuid, user_uuid, action)
+        if message.user_uuid != user_uuid:
+            raise MessageNotOwnedByUserError()
+        return message
+
+    async def _get_around(
+        self, target: MessageEntity, span_start: int, span_end: int
+    ) -> GetMessagesResponse:
+        messages = await self._message_repository.get_around(
+            chat_uuid=target.chat_uuid,
+            message_uuid=target.uuid,
+            created_at=target.created_at,
+            span_start=span_start,
+            span_end=span_end,
+            load_options=MessageLoadOptions(extra=True, references=True, user=True),
+        )
+        return GetMessagesResponse(messages=list(messages))
+
+    async def _mini_upload(
+        self, files: Optional[List[UploadFile]]
+    ) -> Optional[MessageDataEntity]:
+        if not files:
+            return None
+
+        attachment_uuids = []
+        for file in files:
+            media_dto = await self._media_protocol.upload_media_and_add_ptr(
+                content=await file.read(),
+                filename=file.filename or "file",
+                media_type=MediaType.ATTACHMENT,
+                content_type=file.content_type,
             )
-            return extra_data
-        return None
+            if media_dto and media_dto.media:
+                attachment_uuids.append(media_dto.media.uuid)
+
+        return MessageDataEntity(
+            extra_data_type=ExtraDataType.MEDIA,
+            payload=MediaExtraData(media_uuids=attachment_uuids),
+        )
 
     async def send_message(
         self, request: SendMessageRequest, user_uuid: str
     ) -> SendMessageResponse:
         await self._check_access(request.chat_uuid, user_uuid, MessageAction.CREATE)
 
-        #TODO 1 do transactions and atomic with unit of work
-        request.extra_data = await self._mini_upload(request.files)
+        mixins: List[UowMixin] = [self._message_repository, self._media_protocol]
+        async with UnitOfWork(*mixins):
+            request.extra_data = await self._mini_upload(request.files)
 
-        #TODO 3 message_uuid in extra_data add in _message_protocol, this so stuped and we need refactor api
+            if not request.message_text and not request.extra_data:
+                raise EmptyMessage()
 
-        response = await self._message_protocol.send_message(request, user_uuid)
-        await self._mark_read_protocol.mark_read(
-            response.message_entity.chat_uuid,
-            response.message_entity.user_uuid,
-            response.message_entity.uuid
-        )
-        return response
+            entity = MessageEntity(
+                chat_uuid=request.chat_uuid,
+                message_text=request.message_text or "",
+                has_extra_data=request.extra_data is not None,
+                extra_data=request.extra_data,
+                references=request.references,
+                is_stated=request.is_stated or False,
+                user_uuid=user_uuid,
+                created_at=datetime.now(timezone.utc),
+            )
+            if entity.extra_data is not None:
+                entity.extra_data = entity.extra_data.with_message_uuid(entity.uuid)
+
+            saved_entity = await self._message_repository.save_with_relations(entity)
+            if not saved_entity:
+                raise DatabaseSaveFailed()
+
+            await self._notify_service.notify_about_message_event(
+                message=saved_entity,
+                event_type=MessageEventType.CREATE,
+            )
+            await self._mark_read_protocol.mark_read(
+                saved_entity.chat_uuid,
+                saved_entity.user_uuid,
+                saved_entity.uuid,
+            )
+            return SendMessageResponse(message_entity=saved_entity)
 
     async def update_message(
         self, request: UpdateMessageRequest, user_uuid: str
     ) -> UpdateMessageResponse:
-        message = await self._message_protocol.get_message(
-            request.message_uuid, user_uuid
+        message = await self._get_own_message(
+            request.message_uuid, user_uuid, MessageAction.UPDATE
         )
 
-        for uuid in request.to_remove_file_uuids or []:
-            await self._media_protocol.remove_ptr(uuid)
+        for media_uuid in request.to_remove_file_uuids or []:
+            await self._media_protocol.remove_ptr(media_uuid)
 
-        request.extra_data = await self._mini_upload(request.to_add_files)
+        mixins: List[UowMixin] = [self._message_repository, self._media_protocol]
+        async with UnitOfWork(*mixins):
+            request.extra_data = await self._mini_upload(request.to_add_files)
 
-        await self._check_access(message.chat_uuid, user_uuid, MessageAction.UPDATE)
-        return await self._message_protocol.update_message(request, user_uuid)
+            if request.message_text is not None:
+                message.message_text = request.message_text
+
+            if request.extra_data is not None:
+                message.extra_data = request.extra_data
+            elif request.clear_extra_data:
+                message.extra_data = None
+
+            message.updated_at = datetime.now(timezone.utc)
+
+            saved_entity = await self._message_repository.update(message)
+            if not saved_entity:
+                raise DatabaseUpdateFailed()
+
+            await self._notify_service.notify_about_message_event(
+                message=saved_entity,
+                event_type=MessageEventType.UPDATE,
+            )
+            return UpdateMessageResponse(message_entity=saved_entity)
 
     async def delete_message(
         self, message_uuid: str, user_uuid: str
     ) -> DeleteMessageResponse:
-        message = await self._message_protocol.get_message(message_uuid, user_uuid)
-
-        await self._check_access(message.chat_uuid, user_uuid, MessageAction.DELETE)
-
-        if message.extra_data and ExtraDataType.MEDIA == message.extra_data.extra_data_type:
-            for media_uuid in message.extra_data.payload.media_uuids:
-                await self._media_protocol.remove_ptr(media_uuid)
-
-        response = (await self._message_protocol.get_messages_before(
-                message.uuid, 1,
-                message.user_uuid
-            )
+        message = await self._get_own_message(
+            message_uuid, user_uuid, MessageAction.DELETE
         )
-        new_message_last_uuid = None
-        if len(response.messages) > 0:
-            new_message_last_uuid = response.messages[0].uuid
 
-        result = await self._message_protocol.delete_message(message_uuid, user_uuid)
-        await self._mark_read_protocol.mark_read(message.chat_uuid, message.user_uuid, new_message_last_uuid)
-        return result
+        mixins: List[UowMixin] = [self._message_repository, self._media_protocol]
+        async with UnitOfWork(*mixins):
+            if message.extra_data and message.extra_data.extra_data_type == ExtraDataType.MEDIA:
+                for media_uuid in message.extra_data.payload.media_uuids:
+                    await self._media_protocol.remove_ptr(media_uuid)
 
-    async def get_message(
-        self, message_uuid: str, user_uuid: str
-    ) -> MessageEntity:
-        message = await self._message_protocol.get_message(message_uuid, user_uuid)
+            previous = await self._get_around(message, span_start=1, span_end=0)
+            new_last_uuid = previous.messages[0].uuid if previous.messages else None
+
+            if not await self._message_repository.delete_by_uuid(message_uuid):
+                raise DatabaseDeleteFailed()
+
+            await self._notify_service.notify_about_message_event(
+                message=message,
+                event_type=MessageEventType.DELETE,
+            )
+            await self._mark_read_protocol.mark_read(
+                message.chat_uuid, message.user_uuid, new_last_uuid
+            )
+            return DeleteMessageResponse()
+
+    async def get_message(self, message_uuid: str, user_uuid: str) -> MessageEntity:
+        message = await self._get_message_or_raise(
+            message_uuid,
+            MessageLoadOptions(extra=True, references=True, user=True),
+        )
         await self._check_access(message.chat_uuid, user_uuid, MessageAction.GET)
         return message
 
     async def get_messages(
-            self,
-            chat_uuid: str,
-            limit: int,
-            offset: int,
-            user_uuid: str,
-            show_new: bool,
+        self,
+        chat_uuid: str,
+        limit: int,
+        offset: int,
+        user_uuid: str,
+        show_new: bool,
     ) -> GetMessagesResponse:
         await self._check_access(chat_uuid, user_uuid, MessageAction.GET)
-        return await self._message_protocol.get_messages(
-            chat_uuid, limit, offset, user_uuid, show_new
+
+        query = SqlQuery[MessageFields]()
+        query.add_filter(MessageFields.CHAT_UUID, chat_uuid)
+        query.limit = min(limit, self._max_limit)
+        query.offset = offset
+        query.add_order_by(MessageFields.CREATED_AT, "desc" if show_new else "asc")
+
+        messages = await self._message_repository.get_all_with_options(
+            query,
+            load_options=MessageLoadOptions(extra=True, references=True, user=True),
         )
+        return GetMessagesResponse(messages=list(messages))
 
     async def get_around_message(
         self,
@@ -266,35 +308,47 @@ class MessageUseCases:
         span_start: int,
         span_end: int,
     ) -> GetMessagesResponse:
-        return await self._message_protocol.get_around_message(
-            message_uuid=message_uuid,
-            user_uuid=user_uuid,
-            span_start=span_start,
-            span_end=span_end,
-        )
+        if span_start > 0:
+            raise ValueError("span_start must be <= 0")
+        if span_end < 0:
+            raise ValueError("span_end must be >= 0")
+
+        target = await self.get_message(message_uuid, user_uuid)
+
+        left = min(-span_start, self._max_limit)
+        right = min(span_end, self._max_limit - left)
+        return await self._get_around(target, left, right)
 
     async def get_messages_before(
         self, before_uuid: str, limit: int, user_uuid: str
     ) -> GetMessagesResponse:
-        return await self._message_protocol.get_messages_before(
-            before_uuid=before_uuid,
-            limit=limit,
+        return await self.get_around_message(
+            message_uuid=before_uuid,
             user_uuid=user_uuid,
+            span_start=-min(limit, self._max_limit),
+            span_end=0,
         )
 
     async def get_messages_after(
         self, after_uuid: str, limit: int, user_uuid: str
     ) -> GetMessagesResponse:
-        return await self._message_protocol.get_messages_after(
-            after_uuid=after_uuid,
-            limit=limit,
+        return await self.get_around_message(
+            message_uuid=after_uuid,
             user_uuid=user_uuid,
+            span_start=0,
+            span_end=min(limit, self._max_limit),
         )
 
     async def count_messages_after(
-            self, chat_uuid: str, after_uuid: Optional[str]
+        self, chat_uuid: str, after_uuid: Optional[str]
     ) -> int:
-        return await self._message_protocol.count_messages_after(
+        after_created_at: Optional[datetime] = None
+        if after_uuid:
+            after_message = await self._message_repository.get_by_uuid(after_uuid)
+            if after_message:
+                after_created_at = after_message.created_at
+
+        return await self._message_repository.count_messages_after(
             chat_uuid=chat_uuid,
-            after_uuid=after_uuid,
+            after_created_at=after_created_at,
         )

@@ -7,7 +7,15 @@ from src.modules.user import get_current_user_depends, UserEntity
 from src.core.logger import get_logger
 
 from .message_router_names import MessageRoutes
-from ..core.exceptions import EmptyMessage
+from ..core.exceptions import (
+    EmptyMessage,
+    HasNotChat,
+    ChecksFailed,
+    MessageNotFoundError,
+    MessageNotOwnedByUserError,
+)
+from ..core.repositories.message_repository import get_message_repository
+from ..core.services.notify_message_event import get_notificator_message_event
 from ..core.use_cases import MessageUseCases
 from ..core.services.message_service import get_message_service
 from ..models.dto.requests import (
@@ -21,8 +29,9 @@ from ..models.dto.responses import (
     DeleteMessageResponse,
 )
 from src.modules.chats.reading.core.services.chat_reading_service import get_chat_reading_service
-from src.modules.chats.participants import get_permission_service
+from src.modules.chats.participants import get_permission_service, NotParticipant
 from ...chats.core.base.chat_repository import get_chat_repository
+from ...media.core.exceptions import InvalidMedia, NotFoundError
 from ...media.core.services.media_service import get_media_service
 
 logger = get_logger(__name__)
@@ -35,11 +44,12 @@ def get_use_cases() -> MessageUseCases:
     return MessageUseCases(
         permission_protocol=get_permission_service(),
         chat_protocol=get_chat_repository(),
-        message_protocol=message_service,
         mark_read_protocol=get_chat_reading_service(
             message_service=message_service,
         ),
         media_protocol=get_media_service(),
+        message_repository=get_message_repository(),
+        notify_service=get_notificator_message_event(),
     )
 
 
@@ -70,9 +80,18 @@ async def send_message(
         return await use_case.send_message(request, current_user.uuid)
     except EmptyMessage as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except InvalidMedia:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid media")
+    except HasNotChat:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found")
+    except (NotParticipant, ChecksFailed):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
     except Exception as e:
         logger.error(f"Error in send_message: {e}", exc_info=True)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal server error",
+        )
 
 
 @message_router.put(MessageRoutes.update_message, response_model=UpdateMessageResponse)
@@ -102,6 +121,16 @@ async def update_message(
 
     try:
         return await use_case.update_message(request, current_user.uuid)
+    except MessageNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+    except NotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media not found")
+    except InvalidMedia:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid media")
+    except HasNotChat:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found")
+    except (NotParticipant, ChecksFailed, MessageNotOwnedByUserError):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
     except Exception as e:
         logger.error(f"Error in update_message: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -115,6 +144,14 @@ async def delete_message(
 ):
     try:
         return await use_case.delete_message(message_uuid, current_user.uuid)
+    except MessageNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+    except NotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media not found")
+    except HasNotChat:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found")
+    except (NotParticipant, ChecksFailed, MessageNotOwnedByUserError):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
     except Exception as e:
         logger.error(f"Error in delete_message: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -140,6 +177,10 @@ async def get_messages(
             show_new=show_new,
             user_uuid=current_user.uuid
         )
+    except HasNotChat:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found")
+    except (NotParticipant, ChecksFailed):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
     except Exception as e:
         logger.error(f"Error in get_messages: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -163,6 +204,12 @@ async def get_around_message(
             span_start=span_start,
             span_end=span_end,
         )
+    except MessageNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+    except HasNotChat:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found")
+    except (NotParticipant, ChecksFailed):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
     except Exception as e:
         logger.error(f"Error in get_around_message: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -184,6 +231,12 @@ async def get_messages_before(
             limit=limit,
             user_uuid=current_user.uuid,
         )
+    except MessageNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+    except HasNotChat:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found")
+    except (NotParticipant, ChecksFailed):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
     except Exception as e:
         logger.error(f"Error in get_messages_before: {e}")
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -205,6 +258,12 @@ async def get_messages_after(
             limit=limit,
             user_uuid=current_user.uuid,
         )
+    except MessageNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+    except HasNotChat:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found")
+    except (NotParticipant, ChecksFailed):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
     except Exception as e:
         logger.error(f"Error in get_messages_after: {e}")
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
