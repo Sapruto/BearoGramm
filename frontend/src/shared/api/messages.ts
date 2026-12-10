@@ -121,3 +121,35 @@ export const deleteMessage = async (messageUUID: string): Promise<DeleteMessageR
     const res = await apiClient.delete('/api/messages/' + messageUUID);
     return res.data;
 };
+
+export type UpdateMessageRequest = {
+    message_uuid: string;
+    message_text?: string;
+    extra_data?: MessageDataEntity;
+    clear_extra_data?: boolean;
+    to_add_files?: File[];
+    to_remove_file_uuids?: string[];
+};
+
+export type UpdateMessageResponse = {
+    success: boolean;
+    message_entity?: MessageEntity;
+};
+
+export const updateMessage = async (data: UpdateMessageRequest): Promise<UpdateMessageResponse> => {
+    const form = new FormData();
+
+    if (data.message_text !== undefined) form.append('message_text', data.message_text);
+
+    if (data.extra_data) form.append('extra_data', JSON.stringify(data.extra_data));
+    form.append('clear_extra_data', String(data.clear_extra_data ?? false));
+
+    if (data.to_remove_file_uuids?.length) {
+        form.append('to_remove_file_uuids', JSON.stringify(data.to_remove_file_uuids));
+    }
+
+    data.to_add_files?.forEach((file) => form.append('to_add_files', file));
+
+    const res = await apiClient.put('/api/messages/' + data.message_uuid, form);
+    return res.data;
+};

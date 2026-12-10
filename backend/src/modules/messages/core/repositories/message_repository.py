@@ -196,7 +196,7 @@ class MessageRepository(BaseRepository[MessageFields, MessageEntity, MessageORM]
 
             if entity.extra_data is not None:
                 if orm.extra_data is None:
-                    orm.extra_data = await self._mapper.data__mapper.to_orm(
+                    orm.extra_data = await self._mapper.data_mapper.to_orm(
                         entity.extra_data
                     )
                 else:

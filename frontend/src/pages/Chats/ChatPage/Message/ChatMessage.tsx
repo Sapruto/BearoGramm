@@ -1,6 +1,6 @@
 import type { MessageEntity } from '@/shared/api/messages';
 import * as ContextMenu from '@radix-ui/react-context-menu';
-import { Copy, Trash2 } from 'lucide-react';
+import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '../../../../shared/components/ConfirmDialog';
 import ProfileTrigger from '../../../../shared/components/ProfileCard/ProfileTrigger';
@@ -8,6 +8,8 @@ import { useDeleteMessage } from '../../../../shared/hooks/messages/useDeleteMes
 import { formatMessageTime } from '../../../../shared/lib/formatMessageTime';
 import ExtraDataRenderer from './ExtraData/ExtraDataRenderer';
 import MessageBubble from './MessageBubble';
+import toast from 'react-hot-toast';
+import { useEditingStore } from '@/store/editingStore';
 
 type Props = {
     msg: MessageEntity;
@@ -27,10 +29,12 @@ const ChatMessage = ({
     const { label, fullDate, iso } = formatMessageTime(Date.parse(msg.created_at));
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const { mutate: deleteMessage, isPending } = useDeleteMessage();
+    const startEditing = useEditingStore((s) => s.start);
 
     const handleCopy = async () => {
         try {
             await navigator.clipboard.writeText(msg.message_text);
+            toast.success("Copied");
         } catch (e) {
             console.error('Failed to copy message', e);
         }
@@ -42,6 +46,8 @@ const ChatMessage = ({
             { onSuccess: () => setDeleteDialogOpen(false) },
         );
     };
+
+    const handleEdit = () => startEditing(msg.chat_uuid, msg);
 
     return (
         <>
@@ -91,11 +97,19 @@ const ChatMessage = ({
                                         <ContextMenu.Separator className="my-1 h-px bg-[#27272a]" />
 
                                         <ContextMenu.Item
+                                            onSelect={handleEdit}
+                                            className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-[#f4f4f5] outline-none data-highlighted:bg-[#27272a]"
+                                        >
+                                            <Pencil size={16} className="text-[#71717a]" />
+                                            <span className="flex-1">Edit</span>
+                                        </ContextMenu.Item>
+
+                                        <ContextMenu.Item
                                             onSelect={() => setDeleteDialogOpen(true)}
                                             className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-red-400 outline-none data-highlighted:bg-red-500/10"
                                         >
                                             <Trash2 size={16} />
-                                            <span className="flex-1">Delete message</span>
+                                            <span className="flex-1">Delete</span>
                                         </ContextMenu.Item>
                                     </>
                                 )}
@@ -110,7 +124,7 @@ const ChatMessage = ({
                         tabIndex={0}
                         className="group relative ml-9 cursor-default text-[11px] text-[#5f5f66] outline-none"
                     >
-                        {label}
+                        {label}{msg.updated_at && ' · edited'}
                         <span
                             role="tooltip"
                             className="pointer-events-none absolute bottom-full left-0 z-10 mb-1.5 whitespace-nowrap rounded-md border border-[#2a2a2e] bg-[#1a1a1d] px-2 py-1 text-[11px] text-[#f4f4f5] opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"

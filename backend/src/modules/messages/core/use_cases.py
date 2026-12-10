@@ -1,4 +1,6 @@
-from typing import Optional, Protocol
+from typing import Optional, Protocol, List
+
+from fastapi import UploadFile
 
 from .exceptions import (
     ChecksFailed,
@@ -157,16 +159,11 @@ class MessageUseCases:
         if not ok:
             raise ChecksFailed()
 
-    async def send_message(
-        self, request: SendMessageRequest, user_uuid: str
-    ) -> SendMessageResponse:
-        await self._check_access(request.chat_uuid, user_uuid, MessageAction.CREATE)
-
-        #TODO 1 do transactions and atomic with unit of work
-        if request.files:
+    async def _mini_upload(self, files: Optional[List[UploadFile]]) -> Optional[MessageDataEntity]:
+        if files:
             #TODO 2 rename MEDIA_EXTRA_DATA to ATTACHEMENT, becaus this may be all files
             attachment_uuids = []
-            for file in request.files:
+            for file in files:
                 media_dto = await self._media_protocol.upload_media_and_add_ptr(
                     content=await file.read(),
                     filename=file.filename or "file",
@@ -176,12 +173,22 @@ class MessageUseCases:
                 if media_dto:
                     if media_dto.media:
                         attachment_uuids.append(media_dto.media.uuid)
-            request.extra_data = MessageDataEntity(
+            extra_data = MessageDataEntity(
                 extra_data_type=ExtraDataType.MEDIA,
                 payload=MediaExtraData(
                     media_uuids=attachment_uuids
                 )
             )
+            return extra_data
+        return None
+
+    async def send_message(
+        self, request: SendMessageRequest, user_uuid: str
+    ) -> SendMessageResponse:
+        await self._check_access(request.chat_uuid, user_uuid, MessageAction.CREATE)
+
+        #TODO 1 do transactions and atomic with unit of work
+        request.extra_data = await self._mini_upload(request.files)
 
         #TODO 3 message_uuid in extra_data add in _message_protocol, this so stuped and we need refactor api
 
@@ -199,7 +206,12 @@ class MessageUseCases:
         message = await self._message_protocol.get_message(
             request.message_uuid, user_uuid
         )
-        #TODO мне лень
+
+        for uuid in request.to_remove_file_uuids or []:
+            await self._media_protocol.remove_ptr(uuid)
+
+        request.extra_data = await self._mini_upload(request.to_add_files)
+
         await self._check_access(message.chat_uuid, user_uuid, MessageAction.UPDATE)
         return await self._message_protocol.update_message(request, user_uuid)
 

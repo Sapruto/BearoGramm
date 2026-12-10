@@ -37,7 +37,7 @@ class ChatCustomUseCase:
 
         entity = ChatCustomEntity(uuid=request.chat_uuid)
 
-        await self._chat_custom_protocol.save(entity)
+        await UpdateChatCustomResponse(entity=self._chat_custom_protocol.save(entity))
 
     async def get_chat_custom(self, chat_uuid: str) -> Optional[ChatCustomEntity]:
         return await self._chat_custom_protocol.get(SqlQuery().add_filter(ChatCustomFields.UUID, chat_uuid))

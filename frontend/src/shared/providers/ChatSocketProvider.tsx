@@ -4,12 +4,13 @@ import { useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { chatSocket } from '../api/wsClient';
-import { addMessageToCache } from '../lib/addMessageToCache';
 import { messageNotify } from '../lib/messageNotify';
 import { queryKeys } from '../lib/queryKeys';
 import { useRemovePersonalChat } from '../lib/useRemovePersonalChat';
 import { updatePersonalChatLastMessageAt } from '../lib/updatePersonalChatLastMessageAt';
-import { removeMessageFromCache } from '../lib/removeMessageFromCache';
+import { addMessageToCache } from '../lib/messageCache/addMessageToCache';
+import { removeMessageFromCache } from '../lib/messageCache/removeMessageFromCache';
+import { updateMessageInCache } from '../lib/messageCache/editMessageInCache';
 
 export function ChatSocketProvider({ children }: { children: React.ReactNode }) {
     const queryClient = useQueryClient();
@@ -51,6 +52,9 @@ export function ChatSocketProvider({ children }: { children: React.ReactNode }) 
                             }
                         });
                     }
+                    break;
+                case 'message_updated':
+                    updateMessageInCache(queryClient, msg.data.chat_uuid, msg.data);
                     break;
                 case 'message_deleted':
                     removeMessageFromCache(queryClient, msg.data.chat_uuid, msg.data.message_uuid);

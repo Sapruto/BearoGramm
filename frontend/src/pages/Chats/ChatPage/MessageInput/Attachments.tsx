@@ -1,9 +1,11 @@
 import { useAttachmentsStore, useChatAttachments } from "@/store/attachmentsStore";
+import { useAttachmentsKey } from "@/store/editingStore";
 import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from "@/vendor/ui/attachment"
 import { FileTextIcon, XIcon } from "lucide-react"
 
 const Attachments = ({ chatUUID }: { chatUUID: string }) => {
-    const items = useChatAttachments(chatUUID);
+    const key = useAttachmentsKey(chatUUID);
+    const items = useChatAttachments(key);
     const remove = useAttachmentsStore((s) => s.remove);
 
     if (items.length === 0) return null;
@@ -27,7 +29,7 @@ const Attachments = ({ chatUUID }: { chatUUID: string }) => {
                         <AttachmentActions>
                             <AttachmentAction
                                 aria-label={`Remove ${item.name}`}
-                                onClick={() => remove(chatUUID, item.id)}
+                                onClick={() => remove(key, item.id)}
                             >
                                 <XIcon />
                             </AttachmentAction>

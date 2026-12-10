@@ -1,14 +1,16 @@
 import { chatSocket } from '@/shared/api/wsClient';
 import { EXCEEDS_MAX_FILE_SIZE_MESSAGE, MAX_FILE_SIZE } from '@/shared/constants';
+import { useUpdateMessage } from '@/shared/hooks/messages/useUpdateMessage';
 import { useTypingEmitter } from '@/shared/lib/useTypingEmitter';
 import { useAttachmentsStore, useChatAttachments } from '@/store/attachmentsStore';
 import { useAuthStore } from '@/store/authStore';
+import { getMessageMedia, useAttachmentsKey, useEditingSession, useEditingStore } from '@/store/editingStore';
 import { BarChart3, Paperclip, Send } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import CreatePollDialog from './CreatePollDialog';
-import type { PollDraft } from './PollForm';
+import CreatePollDialog from '../CreatePollDialog';
+import type { PollDraft } from '../PollForm';
 
 type Props = {
     onSend: (text: string, files: File[]) => void;
@@ -37,10 +39,17 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
     const [menuOpen, setMenuOpen] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const draftRef = useRef<string | null>(null);
+
     const { userUUID } = useAuthStore();
-    const attachments = useChatAttachments(chatUUID);
+
+    const session = useEditingSession(chatUUID);
+    const stopEditing = useEditingStore((s) => s.stop);
+    const attachmentsKey = useAttachmentsKey(chatUUID);
+    const attachments = useChatAttachments(attachmentsKey);
     const addAttachments = useAttachmentsStore(s => s.add);
     const clearAttachments = useAttachmentsStore(s => s.clear);
+    const { mutate: updateMessage, isPending: isUpdating } = useUpdateMessage();
 
     const { handleChange, reset } = useTypingEmitter({
         onTyping: () => chatSocket.send({
@@ -51,6 +60,20 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
             },
         }),
     });
+
+    useEffect(() => {
+        if (!session) return;
+        if (draftRef.current === null) draftRef.current = value;
+        setValue(session.message.message_text ?? '');
+        inputRef.current?.focus();
+    }, [session?.message.uuid]);
+
+    const finishEdit = () => {
+        stopEditing(chatUUID);
+        setValue(draftRef.current ?? '');
+        draftRef.current = null;
+        reset();
+    };
 
     useEffect(() => {
         const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -79,7 +102,7 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
                 const accepted = validateFiles(files);
 
                 if (accepted.length > 0) {
-                    addAttachments(chatUUID, accepted);
+                    addAttachments(attachmentsKey, accepted);
                     inputRef.current?.focus();
                 }
 
@@ -99,14 +122,14 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
             window.removeEventListener('keydown', handleGlobalKeyDown);
             window.removeEventListener('paste', handleGlobalPaste);
         };
-    }, [chatUUID, addAttachments]);
+    }, [attachmentsKey, addAttachments]);
 
     const handleFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files ?? []);
         const accepted = validateFiles(files);
 
         if (accepted.length > 0) {
-            addAttachments(chatUUID, accepted);
+            addAttachments(attachmentsKey, accepted);
         }
 
         e.target.value = '';
@@ -115,6 +138,41 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
 
     const handleSend = () => {
         const trimmed = value.trim();
+
+        if (session) {
+            if (isUpdating) return;
+
+            const { message, removedMediaUuids } = session;
+            const newFiles = attachments.map(a => a.file);
+            const keptMedia = getMessageMedia(message).filter(m => !removedMediaUuids.includes(m.uuid));
+            const hasOtherExtra = !!message.extra_data && message.extra_data.extra_data_type !== 'media';
+
+            if (!trimmed && keptMedia.length === 0 && newFiles.length === 0 && !hasOtherExtra) return;
+
+            const unchanged =
+                trimmed === (message.message_text ?? '') &&
+                newFiles.length === 0 &&
+                removedMediaUuids.length === 0;
+
+            if (unchanged) {
+                finishEdit();
+                return;
+            }
+
+            updateMessage(
+                {
+                    message_uuid: message.uuid,
+                    message_text: trimmed,
+                    to_add_files: newFiles,
+                    to_remove_file_uuids: removedMediaUuids,
+                },
+                {
+                    onSuccess: finishEdit,
+                    onError: () => toast.error('Failed to edit message'),
+                },
+            );
+            return;
+        }
 
         if (!trimmed && attachments.length === 0) return;
 
@@ -133,6 +191,10 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
         if (e.key === 'Enter') {
             e.preventDefault();
             handleSend();
+        }
+        if (e.key === 'Escape' && session) {
+            e.preventDefault();
+            finishEdit();
         }
     };
 
@@ -193,7 +255,7 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
                     value={value}
                     onChange={e => {
                         setValue(e.target.value);
-                        handleChange(e.target.value);
+                        if (!session) handleChange(e.target.value);
                     }}
                     onKeyDown={handleKeyDown}
                     placeholder="Message"
@@ -201,8 +263,11 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
                 />
 
                 <button
+                    type="button"
                     onClick={handleSend}
-                    className="w-10 h-10 rounded-[10px] bg-[#f4f4f5] flex items-center justify-center shrink-0 hover:bg-[#d4d4d8] transition-colors cursor-pointer"
+                    disabled={isUpdating}
+                    aria-label={session ? 'Save changes' : 'Send message'}
+                    className="w-10 h-10 rounded-[10px] bg-[#f4f4f5] flex items-center justify-center shrink-0 hover:bg-[#d4d4d8] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-default"
                 >
                     <Send size={17} className="stroke-[#0a0a0b]" />
                 </button>

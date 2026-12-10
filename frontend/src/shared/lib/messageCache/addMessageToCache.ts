@@ -1,6 +1,6 @@
+import type { GetMessagesResponse, MessageEntity } from "@/shared/api/messages";
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
-import type { GetMessagesResponse, MessageEntity } from "../api/messages";
-import { queryKeys } from "./queryKeys";
+import { queryKeys } from "../queryKeys";
 
 export function addMessageToCache(queryClient: QueryClient, chatUUID: string, message: MessageEntity) {
     queryClient.setQueryData<InfiniteData<GetMessagesResponse>>(

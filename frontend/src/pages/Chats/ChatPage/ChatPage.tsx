@@ -11,15 +11,16 @@ import { useSendMessage } from '../../../shared/hooks/messages/useSendMessage';
 import { useGetChatPartner } from '../../../shared/hooks/personal/useGetChatPartner';
 import { useGetMyProfile } from '../../../shared/hooks/profile/useGetMyProfile';
 import { useAuthStore } from '../../../store/authStore';
-import Attachments from './Attachments';
+import Attachments from './MessageInput/Attachments';
 import ChatDropZone from './ChatDropZone';
 import ChatHeader from './ChatHeader';
 import { ChatHeaderSkeleton } from './ChatHeaderSkeleton';
 import { ChatSkeleton } from './ChatSkeleton';
 import ChatMessage from './Message/ChatMessage';
-import MessageInput from './MessageInput';
 import type { PollDraft } from './PollForm';
 import TypingIndicator from './TypingIndicator/TypingIndicator';
+import MessageInput from './MessageInput/MessageInput';
+import EditingBar from './MessageInput/EditingBar';
 
 const INITIAL_COUNT = 30;
 const HISTORY_COUNT = 20;
@@ -279,6 +280,7 @@ const ChatRoom = ({ chatUUID }: { chatUUID: string }) => {
                 )}
             </div>
 
+            <EditingBar chatUUID={chatUUID} />
             <Attachments chatUUID={chatUUID} />
             <MessageInput onSend={handleSend} onCreatePoll={handleCreatePoll} chatUUID={chatUUID} />
         </div>

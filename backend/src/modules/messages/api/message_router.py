@@ -77,10 +77,29 @@ async def send_message(
 
 @message_router.put(MessageRoutes.update_message, response_model=UpdateMessageResponse)
 async def update_message(
-    request: UpdateMessageRequest,
+    message_uuid: str,
+    message_text: Optional[str] = Form(None),
+    extra_data: Optional[str] = Form(None),
+    clear_extra_data: bool = Form(False),
+    to_add_files: Optional[List[UploadFile]] = File(None),
+    to_remove_file_uuids: Optional[str] = Form(None),
     use_case: MessageUseCases = Depends(get_use_cases),
     current_user: UserEntity = Depends(get_current_user_depends()),
 ):
+    try:
+        request = UpdateMessageRequest(
+            message_uuid=message_uuid,
+            message_text=message_text,
+            extra_data=json.loads(extra_data) if extra_data else None,
+            clear_extra_data=clear_extra_data,
+            to_add_files=to_add_files or None,
+            to_remove_file_uuids=json.loads(to_remove_file_uuids) if to_remove_file_uuids else None,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
+        )
+
     try:
         return await use_case.update_message(request, current_user.uuid)
     except Exception as e:
