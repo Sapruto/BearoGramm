@@ -1,6 +1,6 @@
 import mimetypes
-from pathlib import Path
-from typing import Optional, Tuple
+from typing import Optional, NamedTuple
+
 import magic
 from py_svg_hush import filter_svg
 
@@ -10,128 +10,61 @@ from ...models.enums import MediaType
 
 logger = get_logger(__name__)
 
-TEXT_BASED_MIMES = {
-    "text/plain",
-    "text/csv",
-    "text/markdown",
-    "text/x-markdown",
-    "text/tab-separated-values",
-    "text/html",
-    "text/xml",
-    "application/json",
-    "application/xml",
-    "application/x-yaml",
-    "text/yaml",
-}
+SVG = "image/svg+xml"
+ACTIVE = {"text/html", "application/xhtml+xml", "text/xml", "application/xml"}
+FALLBACK = "application/octet-stream"
+
+
+class ValidationResult(NamedTuple):
+    ok: bool
+    content: bytes
+    mime: str = FALLBACK
+    error: str = ""
 
 
 class MediaValidator:
     def __init__(self):
-        self.max_file_size_in_bytes = Settings.MEDIA_VALIDATOR.MAX_FILE_SIZE_IN_MB * 1024 * 1024
-        self._magic = magic.Magic(mime=True)
+        self.max_file_size = Settings.MEDIA_VALIDATOR.MAX_FILE_SIZE_IN_MB * 1024 * 1024
 
     @staticmethod
-    def _normalize_mime(mime: Optional[str]) -> str:
-        if not mime:
-            return ""
-        return mime.split(";")[0].strip().lower()
+    def detect_mime(content: bytes, filename: str = "") -> str:
+        detected = magic.from_buffer(content[:16384], mime=True)
+        if detected == "text/plain" and filename:
+            guessed, _ = mimetypes.guess_type(filename)
+            return guessed or detected
+        return detected
 
-    def detect_mime(self, content: bytes) -> str:
+    def validate(
+            self,
+            content: bytes,
+            filename: str = "",
+            media_type: Optional[MediaType] = None,
+    ) -> ValidationResult:
         if not content:
-            return "text/plain"
-        return self._magic.from_buffer(content[:2048])
-
-    def detect_extension(self, content: bytes) -> Optional[str]:
-        mime = self.detect_mime(content)
-        return mimetypes.guess_extension(mime)
-
-    def validate_other(
-        self, content: bytes, content_type: str, media_type: MediaType
-    ) -> Tuple[bool, Optional[str]]:
-        if not content:
-            return False, "File is empty"
-
-        if len(content) > self.max_file_size_in_bytes:
-            size_mb = self.max_file_size_in_bytes // (1024 * 1024)
-            return False, f"File too large. Maximum size: {size_mb}MB"
-
-        if media_type == MediaType.IMAGE:
-            detected_mime = self.detect_mime(content)
-            if not detected_mime.startswith(("image/", "video/")):
-                return False, f"Invalid media file: expected image or video, got '{detected_mime}'"
-
-        return True, None
-
-    def _is_mime_compatible(self, declared: str, detected: str) -> bool:
-        if detected == declared:
-            return True
-
-        if detected == "text/plain" and (
-            declared.startswith("text/") or declared in TEXT_BASED_MIMES
-        ):
-            return True
-
-        if declared in TEXT_BASED_MIMES and detected in TEXT_BASED_MIMES:
-            return True
-
-        return False
-
-    def validate_file_with_xss(
-        self,
-        content: bytes,
-        declared_content_type: str,
-    ) -> Tuple[bool, bytes, str, str]:
-        if not content:
-            return False, content, "", "File is empty"
-
-        declared_mime = self._normalize_mime(declared_content_type)
+            return ValidationResult(False, content, error="File is empty")
+        if len(content) > self.max_file_size:
+            mb = self.max_file_size // (1024 * 1024)
+            return ValidationResult(False, content, error=f"File too large. Maximum size: {mb}MB")
 
         try:
-            detected_mime = self.detect_mime(content)
+            mime = self.detect_mime(content, filename)
         except Exception as e:
-            logger.error(f"magic detection failed: {e}")
-            return False, content, "", "File type detection failed"
+            logger.warning(f"magic detection failed: {e}")
+            mime = FALLBACK
 
-        is_svg = (
-            detected_mime == "image/svg+xml"
-            or declared_mime == "image/svg+xml"
-        )
-        if is_svg:
-            if detected_mime not in ("image/svg+xml", "text/plain", "text/xml", "application/xml"):
-                logger.warning(
-                    f"MIME mismatch for SVG: declared={declared_mime}, "
-                    f"detected={detected_mime}"
-                )
-                return False, content, detected_mime, "File type mismatch"
+        if media_type == MediaType.IMAGE and not mime.startswith(("image/", "video/")):
+            return ValidationResult(False, content, mime, f"Expected image or video, got '{mime}'")
 
+        if mime == SVG:
             try:
-                sanitized = filter_svg(content)
+                content = filter_svg(content)
             except Exception as e:
                 logger.warning(f"SVG sanitization failed: {e}")
-                return False, content, detected_mime, "Invalid SVG"
+                mime = FALLBACK
+        elif mime in ACTIVE:
+            mime = FALLBACK
 
-            return True, sanitized, "image/svg+xml", ""
-
-        if declared_mime and declared_mime != "application/octet-stream":
-            if not self._is_mime_compatible(declared_mime, detected_mime):
-                logger.warning(
-                    f"MIME mismatch: declared={declared_mime}, "
-                    f"detected={detected_mime}"
-                )
-                return False, content, detected_mime, "File type mismatch"
-
-        final_mime = (
-            declared_mime
-            if detected_mime == "text/plain" and declared_mime in TEXT_BASED_MIMES
-            else detected_mime
-        )
-        return True, content, final_mime, ""
-
-    def get_file_extension(self, filename: str) -> str:
-        return Path(filename).suffix.lower()
-
-    def is_within_size_limit(self, content: bytes) -> bool:
-        return len(content) <= self.max_file_size_in_bytes
+        return ValidationResult(True, content, mime)
 
 
 def get_default_media_validator() -> MediaValidator:

@@ -125,16 +125,9 @@ class MediaService(UowMixin):
             content_type: str,
             is_server_file: bool = False,
     ) -> UploadMediaResponse:
-        is_valid, content, real_content_type, err = self._validator.validate_file_with_xss(
-            content, content_type
-        )
-        if not is_valid:
-            logger.warning(f"Media validation failed: {err}")
-            raise InvalidMedia()
-
-        is_valid, err = self._validator.validate_other(content, content_type, media_type)
-        if not is_valid:
-            logger.warning(f"Media validation failed: {err}")
+        ok, content, mime, error = self._validator.validate(content, filename, media_type)
+        if not ok:
+            logger.warning(f"Media validation failed: {error}")
             raise InvalidMedia()
 
         media_hash = self._compute_hash(content)
@@ -148,7 +141,7 @@ class MediaService(UowMixin):
         ok, url = await self._storage.upload_file(
             file_content=content,
             filename=filename,
-            content_type=content_type,
+            content_type=mime,
         )
         if not ok or not url:
             logger.error(f"Media upload failed: {url}")

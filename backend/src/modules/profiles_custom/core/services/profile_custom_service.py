@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from src.core.logger import get_logger
 from src.general.repository.sql.sql_query import SqlQuery
+from src.modules.media.core.exceptions import InvalidMedia
 from src.modules.media.core.services.media_service import get_media_service, MediaService
 from src.modules.media.models.dto import MediaDTO
 from src.modules.media.models.enums import MediaType
@@ -80,12 +81,16 @@ class ProfileCustomService:
         if request.name is not None:
             entity.name = request.name
         if request.avatar_media is not None:
-            media_result = await self._media_service.upload_media_and_add_ptr(
-                content=await request.avatar_media.read(),
-                filename=request.avatar_media.filename or "file",
-                content_type=request.avatar_media.content_type,
-                media_type=MediaType.IMAGE,
-            )
+            try:
+                media_result = await self._media_service.upload_media_and_add_ptr(
+                    content=await request.avatar_media.read(),
+                    filename=request.avatar_media.filename or "file",
+                    content_type=request.avatar_media.content_type,
+                    media_type=MediaType.IMAGE,
+                )
+            except InvalidMedia:
+                raise ProfileCustomDataError("Avatar upload failed")
+
             if media_result.success:
                 old_media_uuid = entity.avatar_uuid
                 entity.avatar_uuid = media_result.media.uuid
