@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from src.modules.messages.core.services.message_service import get_message_service
+from src.modules.messages.core.repositories.message_repository import get_message_repository
 from src.modules.profiles_custom.core.services.profile_custom_service import get_profile_custom_service
 from src.modules.user import get_current_user_depends
 
@@ -31,7 +31,7 @@ def get_use_cases() -> PersonalUseCases:
         permission_protocol=get_permission_service(),
         profile_protocol=get_profile_custom_service(),
         chat_reading_protocol=get_chat_reading_service(
-            message_service=get_message_service(),
+            message_service=get_message_repository(),
         ),
     )
 

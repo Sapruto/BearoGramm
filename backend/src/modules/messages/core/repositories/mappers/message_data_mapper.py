@@ -13,7 +13,7 @@ from ....models.entities.message_data_entity import (
     MessageDataEntity,
     MessageDataFields,
 )
-from ....models.extra_data import ExtraData
+from src.modules.messages.extra_data.extra_data import ExtraData
 
 
 logger = get_logger(__name__)

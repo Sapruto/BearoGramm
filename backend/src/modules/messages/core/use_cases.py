@@ -15,7 +15,7 @@ from .exceptions import (
     DatabaseDeleteFailed,
     EmptyMessage,
     MessageNotFoundError,
-    MessageNotOwnedByUserError,
+    MessageNotOwnedByUserError, MultipleExtraData,
 )
 from .repositories.message_repository import MessageRepository
 from .services.notify_message_event import NotificatorMessageEvents, MessageEventType
@@ -29,7 +29,7 @@ from ..models.dto.responses import (
 from ..models.entities.message_data_entity import MessageDataEntity
 from ..models.entities.message_entity import MessageEntity, MessageFields
 from ..models.enums.extra_data_type import ExtraDataType
-from ..models.extra_data import MediaExtraData
+from src.modules.messages.extra_data.extra_data import MediaExtraData
 from ..models.message_load_options import MessageLoadOptions
 
 from src.general.repository.sql.sql_query import SqlQuery
@@ -59,6 +59,10 @@ class ChatProtocol(Protocol):
 
 
 class MarkReadProtocol(Protocol):
+    @property
+    def uow_mixins(self) -> List[UowMixin]:
+        pass
+
     async def mark_read(
         self,
         chat_uuid: str,
@@ -142,7 +146,6 @@ class MessageUseCases:
             message_uuid=target.uuid,
             created_at=target.created_at,
             span_start=span_start,
-            span_end=span_end,
             load_options=MessageLoadOptions(extra=True, references=True, user=True),
         )
         return GetMessagesResponse(messages=list(messages))
@@ -174,18 +177,20 @@ class MessageUseCases:
     ) -> SendMessageResponse:
         await self._check_access(request.chat_uuid, user_uuid, MessageAction.CREATE)
 
-        mixins: List[UowMixin] = [self._message_repository, self._media_protocol]
+        mixins: List[UowMixin] = [self._message_repository, self._media_protocol] + self._mark_read_protocol.uow_mixins
         async with UnitOfWork(*mixins):
-            request.extra_data = await self._mini_upload(request.files)
+            media_extra_data = await self._mini_upload(request.files)
+            if media_extra_data and request.extra_data:
+                raise MultipleExtraData()
 
-            if not request.message_text and not request.extra_data:
+            if not request.message_text and not request.extra_data and not media_extra_data:
                 raise EmptyMessage()
 
             entity = MessageEntity(
                 chat_uuid=request.chat_uuid,
                 message_text=request.message_text or "",
                 has_extra_data=request.extra_data is not None,
-                extra_data=request.extra_data,
+                extra_data=request.extra_data or media_extra_data,
                 references=request.references,
                 is_stated=request.is_stated or False,
                 user_uuid=user_uuid,
@@ -215,13 +220,14 @@ class MessageUseCases:
         message = await self._get_own_message(
             request.message_uuid, user_uuid, MessageAction.UPDATE
         )
-
-        for media_uuid in request.to_remove_file_uuids or []:
-            await self._media_protocol.remove_ptr(media_uuid)
-
-        mixins: List[UowMixin] = [self._message_repository, self._media_protocol]
+        mixins: List[UowMixin] = [self._message_repository, self._media_protocol] + self._mark_read_protocol.uow_mixins
         async with UnitOfWork(*mixins):
-            request.extra_data = await self._mini_upload(request.to_add_files)
+            for media_uuid in request.to_remove_file_uuids or []:
+                await self._media_protocol.remove_ptr(media_uuid)
+            media_extra_data = await self._mini_upload(request.to_add_files)
+
+            if media_extra_data and request.extra_data:
+                raise MultipleExtraData()
 
             if request.message_text is not None:
                 message.message_text = request.message_text
@@ -250,7 +256,7 @@ class MessageUseCases:
             message_uuid, user_uuid, MessageAction.DELETE
         )
 
-        mixins: List[UowMixin] = [self._message_repository, self._media_protocol]
+        mixins: List[UowMixin] = [self._message_repository, self._media_protocol] + self._mark_read_protocol.uow_mixins
         async with UnitOfWork(*mixins):
             if message.extra_data and message.extra_data.extra_data_type == ExtraDataType.MEDIA:
                 for media_uuid in message.extra_data.payload.media_uuids:

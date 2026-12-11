@@ -5,7 +5,7 @@ from src.core.logger import get_logger
 from src.modules.chats.participants import get_permission_service, PermissionService
 from src.modules.chats.reading.core.services.chat_reading_service import ChatReadingService, get_chat_reading_service, \
     LastReadMessageUuidNotFound
-from src.modules.messages.core.services.message_service import get_message_service
+from src.modules.messages.core.repositories.message_repository import get_message_repository
 
 from ...services.event_notification_service import (
     get_notification_event_service,
@@ -38,7 +38,7 @@ class MessageHandler:
         self._participants = participants or get_permission_service()
         self._chat_reading_service = chat_reading_service or (
             get_chat_reading_service(
-                get_message_service()
+                get_message_repository()
             )
         )
 

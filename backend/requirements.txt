@@ -40,3 +40,5 @@ starlette~=0.41.3
 smsru_api~=1.4
 py_svg_hush~=0.3.0
 botocore~=1.43.91
+
+contextvars==2.4

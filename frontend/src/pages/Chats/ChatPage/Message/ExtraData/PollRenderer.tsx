@@ -1,18 +1,22 @@
+import type { VoteResponse } from '@/shared/api/extraData/poll';
 import type { PollExtraData } from '@/shared/api/messages';
+import { useVote } from '@/shared/hooks/extraData/poll/useVote';
+import { useAuthStore } from '@/store/authStore';
 import { Check, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 
 type Props = {
     poll: PollExtraData;
-    onVote?: (selected: number[]) => void;
+    messageUUID: string;
 };
 
 const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3f3f46]';
 
-const PollRenderer = ({ poll, onVote }: Props) => {
+const PollRenderer = ({ poll, messageUUID }: Props) => {
     const { question, options, multi, anonymous } = poll;
     const [selected, setSelected] = useState<number[]>([]);
     const [voted, setVoted] = useState(false);
+    const { mutate: vote, isPending } = useVote();
 
     const toggle = (index: number) => {
         if (voted) return;
@@ -27,8 +31,15 @@ const PollRenderer = ({ poll, onVote }: Props) => {
 
     const handleVote = () => {
         if (selected.length === 0 || voted) return;
-        onVote?.(selected);
-        setVoted(true);
+
+        vote(
+            { message_uuid: messageUUID, option_indexes: selected },
+            {
+                onSuccess: (data: VoteResponse) => {
+                    setVoted(true);
+                }
+            }
+        )
     };
 
     return (
@@ -104,7 +115,7 @@ const PollRenderer = ({ poll, onVote }: Props) => {
                     <button
                         type="button"
                         onClick={handleVote}
-                        disabled={selected.length === 0}
+                        disabled={selected.length === 0 || isPending}
                         className={`w-full rounded-lg border border-[#3f3f46] bg-[#27272a] px-3.5 py-2 text-sm font-medium text-[#f4f4f5] transition-colors hover:bg-[#3f3f46] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#27272a] ${FOCUS}`}
                     >
                         Vote

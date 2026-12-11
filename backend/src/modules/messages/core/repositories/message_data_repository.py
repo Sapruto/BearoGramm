@@ -1,5 +1,3 @@
-from typing import Optional
-
 from src.general.repository.sql.sql_base_repository import BaseRepository
 
 from .mappers.message_data_mapper import MessageDataMapper
@@ -18,10 +16,8 @@ class MessageDataRepository(
         super().__init__(
             mapper=mapper,
             model=MessageDataORM,
-            identifier_field=MessageDataORM.uuid,
+            identifier_field=MessageDataORM.message_uuid,
             immutable_fields=[
-                MessageDataORM.uuid,
-                MessageDataORM.created_at,
                 MessageDataORM.message_uuid,
             ],
         )

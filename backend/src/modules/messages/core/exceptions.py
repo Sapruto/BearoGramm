@@ -45,3 +45,7 @@ class DatabaseDeleteFailed(MessageException):
 class EmptyMessage(MessageException):
     def __init__(self, message: str = "Can't send an empty message"):
         super().__init__(message)
+
+
+class MultipleExtraData(MessageException):
+    pass

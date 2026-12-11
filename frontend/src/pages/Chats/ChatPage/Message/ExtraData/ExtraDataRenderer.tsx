@@ -11,8 +11,7 @@ const ExtraDataRenderer = ({ extraData }: Props) => {
         case 'media':
             return <MediaRenderer media={extraData.payload} />
         case 'poll':
-            // TODO: actually vote???
-            return <PollRenderer poll={extraData.payload} onVote={(x) => console.log("voted", x)} />
+            return <PollRenderer messageUUID={extraData.message_uuid} poll={extraData.payload} />
     }
 
     return (<div>unsupported extra data type</div>)

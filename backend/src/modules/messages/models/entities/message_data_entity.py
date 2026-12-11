@@ -1,10 +1,9 @@
 from enum import Enum
-from typing import Optional
 
 from pydantic import BaseModel, Field, model_validator
 
 from ..enums.extra_data_type import ExtraDataType
-from ..extra_data import ExtraData
+from src.modules.messages.extra_data.extra_data import ExtraData
 
 
 class MessageDataFields(str, Enum):

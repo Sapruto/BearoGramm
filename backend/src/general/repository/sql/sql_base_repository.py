@@ -19,9 +19,13 @@ from src.general.types_var import Entity as EntityType, OrmModel, Fields as Fiel
 from ...uow.uow_exceptions import UowBeginWithoutEnd
 from ...uow.uow_mixin import UowMixin
 
+from contextvars import ContextVar
+
 logger = get_logger(__name__)
 
 Mapper = TypeVar("Mapper", bound=BaseMapper)
+
+_current_session: ContextVar[Optional[AsyncSession]] = ContextVar("current_session", default=None)
 
 
 def get_insert(session: AsyncSession, model):
@@ -68,6 +72,8 @@ class BaseRepository(
         self._orm_model: Type[OrmModel] = orm_model
         self._mapper: Mapper = mapper
 
+        self._token = None
+
         if identifier_field is None:
             pk_cols = list(inspect(self._orm_model).primary_key)
             if not pk_cols:
@@ -84,10 +90,11 @@ class BaseRepository(
 
     @asynccontextmanager
     async def _use_session(self, auto_commit: bool = False):
-        if self._session is not None:
-            yield self._session
+        session = self._session or _current_session.get()
+        if session is not None:
+            yield session
             if auto_commit:
-                await self._session.flush()
+                await session.flush()
         else:
             async with AsyncSessionLocal() as new_session:
                 yield new_session
@@ -338,13 +345,11 @@ class BaseRepository(
     async def begin_uow(self, session: Optional[AsyncSession] = None) -> None:
         if self._session is not None:
             raise UowBeginWithoutEnd()
-        if session is None:
-            self._session = AsyncSessionLocal()
-            await self._session.begin()
-            self._owns_session = True
-        else:
-            self._session = session
-            self._owns_session = False
+        shared = session or _current_session.get()
+        self._owns_session = shared is None
+        self._session = shared or AsyncSessionLocal()
+        if self._owns_session:
+            self._token = _current_session.set(self._session)
 
     async def commit(self) -> bool:
         if self._session is None:
@@ -361,11 +366,12 @@ class BaseRepository(
         if self._session is None:
             return
         try:
-            if self._owns_session and self._session.in_transaction():
-                await self._session.rollback()
-        finally:
             if self._owns_session:
                 await self._session.close()
+        finally:
+            if self._token is not None:
+                _current_session.reset(self._token)
+                self._token = None
             self._session = None
             self._owns_session = False
 

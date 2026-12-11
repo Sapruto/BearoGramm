@@ -1,29 +1,12 @@
 from typing import Annotated, Literal, Union, Dict, List, Optional
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import Field, ConfigDict
 
-from .enums.extra_data_type import ExtraDataType
+from src.modules.messages.models.enums.extra_data_type import ExtraDataType
 
 from src.modules.media.core.services.media_resolver import MediaModel
 
-
-class BaseExtraData(BaseModel):
-    extra_data_type: ExtraDataType
-
-    @classmethod
-    def sensitive_fields(cls) -> List[str]:
-        return []
-
-
-class PollExtraData(BaseExtraData):
-    extra_data_type: Literal[ExtraDataType.POLL] = ExtraDataType.POLL
-    question: str
-    options: List[str]
-    multi: bool = False
-    anonymous: bool = True
-
-    @classmethod
-    def sensitive_fields(cls) -> List[str]:
-        return ["question", "options"]
+from .base import BaseExtraData
+from .poll.poll_data import PollExtraData
 
 
 class InlineKeyboardExtraData(BaseExtraData):

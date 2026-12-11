@@ -49,6 +49,7 @@ export type PollExtraData = {
     options: string[];
     multi: boolean;
     anonymous: boolean;
+    votes: Record<string, number[]>
 };
 
 export type InlineKeyboardExtraData = {

@@ -12,12 +12,11 @@ from ..core.exceptions import (
     HasNotChat,
     ChecksFailed,
     MessageNotFoundError,
-    MessageNotOwnedByUserError,
+    MessageNotOwnedByUserError, MultipleExtraData,
 )
 from ..core.repositories.message_repository import get_message_repository
 from ..core.services.notify_message_event import get_notificator_message_event
 from ..core.use_cases import MessageUseCases
-from ..core.services.message_service import get_message_service
 from ..models.dto.requests import (
     SendMessageRequest,
     UpdateMessageRequest,
@@ -34,21 +33,25 @@ from ...chats.core.base.chat_repository import get_chat_repository
 from ...media.core.exceptions import InvalidMedia, NotFoundError
 from ...media.core.services.media_service import get_media_service
 
+from ..extra_data.extra_data_router import extra_data_router
+
+
 logger = get_logger(__name__)
 
 message_router = APIRouter(prefix=MessageRoutes.base, tags=["messages"])
+message_router.include_router(extra_data_router)
 
 
 def get_use_cases() -> MessageUseCases:
-    message_service = get_message_service()
+    repository = get_message_repository()
     return MessageUseCases(
         permission_protocol=get_permission_service(),
         chat_protocol=get_chat_repository(),
         mark_read_protocol=get_chat_reading_service(
-            message_service=message_service,
+            message_service=repository,
         ),
         media_protocol=get_media_service(),
-        message_repository=get_message_repository(),
+        message_repository=repository,
         notify_service=get_notificator_message_event(),
     )
 
@@ -82,6 +85,8 @@ async def send_message(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except InvalidMedia:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid media")
+    except MultipleExtraData:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Multiple extra data")
     except HasNotChat:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat not found")
     except (NotParticipant, ChecksFailed):
