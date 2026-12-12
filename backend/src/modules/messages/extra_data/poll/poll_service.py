@@ -11,10 +11,11 @@ from src.modules.messages.core.repositories.message_data_repository import (
 )
 from src.modules.messages.core.repositories.message_repository import get_message_repository
 from src.modules.messages.models.entities.message_data_entity import MessageDataFields
-from src.modules.messages.models.enums.extra_data_type import ExtraDataType
+from src.modules.messages.extra_data.extra_data_type import ExtraDataType
 
 from .poll_data import PollExtraData
 from .poll_dto import VoteRequest, VoteResponse
+from ...core.services.notify_message_event import get_notificator_message_event, MessageEventType
 
 
 class PollNotFound(Exception):
@@ -38,6 +39,7 @@ class PollService:
         self._message_repository = get_message_repository()
         self._message_data_repository = get_message_data_repository()
         self._permission_service = get_permission_service()
+        self._notifier = get_notificator_message_event()
 
     @staticmethod
     def _validate_vote(poll: PollExtraData, chosen: List[int]) -> None:
@@ -78,6 +80,8 @@ class PollService:
 
         if not await self._message_data_repository.save(data):
             raise VoteNotSaved()
+
+        await self._notifier.notify_about_message_event(message, MessageEventType.EXTRA_DATA_UPDATE)
 
         return VoteResponse(
             results=[

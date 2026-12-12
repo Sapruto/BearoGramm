@@ -2,7 +2,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import String, ForeignKey, Enum,  Integer, JSON
 from sqlalchemy.dialects.postgresql import JSONB
 
-from ..enums.extra_data_type import ExtraDataType
+from src.modules.messages.extra_data.extra_data_type import ExtraDataType
 
 from src.core.database import Base
 

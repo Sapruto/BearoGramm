@@ -12,6 +12,7 @@ from src.modules.event_notification import EventNotificationService, get_notific
 class MessageEventType(str, Enum):
     CREATE = "message_created"
     UPDATE = "message_updated"
+    EXTRA_DATA_UPDATE = "extra_data_update"
     DELETE = "message_deleted"
 
     def __str__(self):

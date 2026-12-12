@@ -3,7 +3,7 @@ from typing import Literal, List, Dict
 from pydantic import Field
 
 from src.modules.messages.extra_data.base import BaseExtraData
-from src.modules.messages.models.enums.extra_data_type import ExtraDataType
+from src.modules.messages.extra_data.extra_data_type import ExtraDataType
 
 
 class PollExtraData(BaseExtraData):

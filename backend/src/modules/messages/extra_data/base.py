@@ -1,7 +1,7 @@
 from typing import List
 from pydantic import BaseModel
 
-from src.modules.messages.models.enums.extra_data_type import ExtraDataType
+from src.modules.messages.extra_data.extra_data_type import ExtraDataType
 
 
 class BaseExtraData(BaseModel):

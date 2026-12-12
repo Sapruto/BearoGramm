@@ -1,7 +1,7 @@
 from typing import Annotated, Literal, Union, Dict, List, Optional
 from pydantic import Field, ConfigDict
 
-from src.modules.messages.models.enums.extra_data_type import ExtraDataType
+from src.modules.messages.extra_data.extra_data_type import ExtraDataType
 
 from src.modules.media.core.services.media_resolver import MediaModel
 

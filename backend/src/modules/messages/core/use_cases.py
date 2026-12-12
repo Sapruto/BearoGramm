@@ -28,7 +28,7 @@ from ..models.dto.responses import (
 )
 from ..models.entities.message_data_entity import MessageDataEntity
 from ..models.entities.message_entity import MessageEntity, MessageFields
-from ..models.enums.extra_data_type import ExtraDataType
+from src.modules.messages.extra_data.extra_data_type import ExtraDataType
 from src.modules.messages.extra_data.extra_data import MediaExtraData
 from ..models.message_load_options import MessageLoadOptions
 

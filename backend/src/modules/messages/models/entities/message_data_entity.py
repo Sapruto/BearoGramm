@@ -2,7 +2,7 @@ from enum import Enum
 
 from pydantic import BaseModel, Field, model_validator
 
-from ..enums.extra_data_type import ExtraDataType
+from src.modules.messages.extra_data.extra_data_type import ExtraDataType
 from src.modules.messages.extra_data.extra_data import ExtraData
 
 
