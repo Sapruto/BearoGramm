@@ -1,7 +1,6 @@
 import type { VoteResponse } from '@/shared/api/extraData/poll';
 import type { PollExtraData } from '@/shared/api/messages';
 import { useVote } from '@/shared/hooks/extraData/poll/useVote';
-import { useAuthStore } from '@/store/authStore';
 import { Check, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 
