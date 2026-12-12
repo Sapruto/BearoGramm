@@ -7,6 +7,7 @@ class AuthRoutes(str, Enum):
     base = "/api/auth"
     send_code = "/send_verify_code"
     verify_phone = "/verify_phone"
+    create_profile = "/create_profile"
 
     def __str__(self):
         return self.value

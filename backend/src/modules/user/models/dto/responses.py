@@ -1,18 +1,30 @@
-from pydantic import BaseModel, Field
 from typing import Optional
 
-from src.modules.profiles_custom.models.entities.profile_custom_entity import ProfileCustomEntity
+from pydantic import BaseModel, Field
+
 from ..entities.user_entity import UserEntity
 
 
 class SendCodeResponse(BaseModel):
-    success: bool = Field(default=True)
+    success: bool = Field(
+        default=True,
+        description="Indicates whether the verification code was sent",
+    )
 
 
 class VerifyCodeResponse(BaseModel):
-    token: str = Field(description="JWT токен")
-    user_uuid: str = Field()
-    user: UserEntity = Field()
-    just_created_profile: bool = Field(default=False)
-    just_created: bool = Field(default=False)
-    profile: Optional[ProfileCustomEntity] = Field(default=None)
+    token: Optional[str] = Field(
+        default=None,
+        description="JWT session token",
+    )
+    user: Optional[UserEntity] = Field(
+        default=None,
+    )
+    just_created: bool = Field(
+        default=False,
+        description="True when the user and profile were created in this request",
+    )
+    requires_profile_setup: bool = Field(
+        default=False,
+        description="True when the user must complete initial profile setup",
+    )

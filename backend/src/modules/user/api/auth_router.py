@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from starlette.requests import Request
 
 from src.core.limiter import limiter
+from src.core.logger import get_logger
 from src.modules.profiles_custom.core.services.profile_custom_service import get_profile_custom_service
 from .auth_route_names import AuthRoutes
-from src.modules.user.core.services.auth_service import get_auth_service
 from src.modules.user.core.exceptions import (
     FailedToCreateUser,
     FailedToSendCode,
@@ -16,15 +16,24 @@ from src.modules.user.core.exceptions import (
     InvalidPhoneNumber
 )
 from src.modules.user.core.use_cases import AuthUseCases
-from src.modules.user.models.dto.requests import SendCodeRequest, VerifyCodeRequest
+from src.modules.user.models.dto.requests import SendCodeRequest, VerifyCodeRequest, CreateProfileRequest
 from src.modules.user.models.dto.responses import SendCodeResponse, VerifyCodeResponse
-
+from ..core.repositories.user_repository import get_user_repository
+from ..core.services.verify_service import get_verify_service
+from ..sessions import get_session_service_api
+from ...profiles_custom.core.exceptions import ProfileCustomAlreadyExistsError, ProfileCustomDataError
 
 auth_router = APIRouter(prefix=AuthRoutes.base, tags=["auth"])
+logger = get_logger()
 
 
 def get_use_cases() -> AuthUseCases:
-    return AuthUseCases(get_auth_service(), get_profile_custom_service())
+    return AuthUseCases(
+        profile_protocol=get_profile_custom_service(),
+        user_repository=get_user_repository(),
+        verify_service=get_verify_service(),
+        session_service=get_session_service_api(),
+    )
 
 
 @auth_router.post(
@@ -151,4 +160,77 @@ async def verify_code(
                 "error": "INTERNAL_SERVER_ERROR",
                 "message": "An unexpected error occurred"
             }
+        )
+
+
+@auth_router.post(
+    AuthRoutes.create_profile,
+    response_model=VerifyCodeResponse,
+    status_code=status.HTTP_200_OK
+)
+@limiter.limit("10/10minutes")
+async def create_profile(
+    request: Request,
+    data: CreateProfileRequest,
+    use_cases: AuthUseCases = Depends(get_use_cases)
+) -> VerifyCodeResponse:
+    try:
+        return await use_cases.create_profile(data)
+
+    except InvalidPhoneNumber as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error": "INVALID_PHONE_NUMBER",
+                "message": e.message,
+                "details": e.details,
+            },
+        )
+    except InvalidOrExpiredCode as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error": "INVALID_OR_EXPIRED_CODE",
+                "message": e.message,
+                "details": e.details,
+            },
+        )
+    except (ProfileCustomAlreadyExistsError, ProfileCustomDataError):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error": "PROFILE_CREATION_FAILED",
+                "message": "Create profile request failed",
+            },
+        )
+
+    except FailedToCreateUser as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "error": "FAILED_TO_CREATE_USER",
+                "message": e.message,
+                "details": e.details,
+            },
+        )
+
+    except SessionCreationFailed as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "error": "SESSION_CREATION_FAILED",
+                "message": e.message,
+                "details": e.details,
+            },
+        )
+
+    except Exception as e:
+        logger.error(f"Error in create_profile: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "error": "INTERNAL_SERVER_ERROR",
+                "message": "An unexpected error occurred",
+
+            },
         )

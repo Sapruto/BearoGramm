@@ -17,13 +17,13 @@ from .poll_service import (
 poll_router = APIRouter(prefix="/poll", tags=["polls"])
 
 
-@poll_router.post("/vote/{message_uuid}", response_model=VoteResponse)
+@poll_router.post("/vote/{message_uuid}")
 async def vote(
     message_uuid: str,
     request: VoteRequest,
     service: PollService = Depends(get_poll_service),
     current_user: UserEntity = Depends(get_current_user_depends()),
-):
+) -> VoteResponse:
     try:
         return await service.vote(message_uuid, request, current_user.uuid)
     except PollNotFound:

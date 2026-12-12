@@ -1,41 +1,180 @@
-from typing import Protocol
+from typing import Optional, Protocol, List
 
-from src.modules.profiles_custom.models.entities.profile_custom_entity import ProfileCustomEntity
-from ..models.dto.requests import SendCodeRequest, VerifyCodeRequest
+from src.general.repository.sql.repository_protocol import RepositoryProtocol
+from src.general.repository.sql.sql_query import SqlQuery
+from src.core.logger import get_logger
+from src.general.uow.unit_of_work import UnitOfWork
+from src.general.uow.uow_mixin import UowMixin
+from src.general.uow.uow_protocol import UowProtocol
+from src.modules.profiles_custom.models.entities.profile_custom_entity import (
+    ProfileCustomEntity,
+)
+from src.modules.user.sessions import CreateSessionRequest
+
+from .exceptions import (
+    FailedToCreateUser,
+    FailedToSendCode,
+    InvalidOrExpiredCode,
+    SessionCreationFailed,
+    InvalidPhoneNumber,
+)
+from ..models.entities.user_entity import UserEntity, UserFields
+from ..models.dto.requests import (
+    SendCodeRequest,
+    VerifyCodeRequest,
+    CreateProfileRequest,
+)
 from ..models.dto.responses import SendCodeResponse, VerifyCodeResponse
 
+logger = get_logger(__name__)
 
-class AuthProtocol(Protocol):
-    async def send_code_and_register_if_not(self, request: SendCodeRequest) -> SendCodeResponse:
+
+class ProfileProtocol(UowProtocol, Protocol):
+    async def create(
+        self, user_uuid: str, data: CreateProfileRequest
+    ) -> ProfileCustomEntity:
         pass
 
-    async def verify_phone(self, request: VerifyCodeRequest) -> VerifyCodeResponse:
+    async def get_by_user_uuid(self, user_uuid: str) -> Optional[ProfileCustomEntity]:
         pass
 
 
-class ProfileProtocol(Protocol):
-    async def create(self, user_uuid: str) -> ProfileCustomEntity:
+class VerifyProtocol(Protocol):
+    async def send_login_code(self, phone_number: str) -> Optional[str]:
         pass
 
-    async def get_by_user_uuid(self, user_uuid: str) -> ProfileCustomEntity:
+    async def verify_code(self, phone_number: str, code: str) -> bool:
+        pass
+
+    async def delete_code(self, code: str) -> None:
+        pass
+
+
+class SessionProtocol(Protocol):
+    token: str
+
+
+class SessionServiceProtocol(Protocol):
+    async def create_session(
+        self, request: CreateSessionRequest
+    ) -> Optional[SessionProtocol]:
         pass
 
 
 class AuthUseCases:
-    def __init__(self, auth_protocol: AuthProtocol, profile_protocol: ProfileProtocol):
-        self._auth_protocol = auth_protocol
+    def __init__(
+        self,
+        profile_protocol: ProfileProtocol,
+        user_repository: RepositoryProtocol,
+        verify_service: VerifyProtocol,
+        session_service: SessionServiceProtocol,
+    ):
         self._profile_protocol = profile_protocol
+        self._user_repository = user_repository
+        self._verify_service = verify_service
+        self._session_service = session_service
 
     async def send_code(self, data: SendCodeRequest) -> SendCodeResponse:
-        return await self._auth_protocol.send_code_and_register_if_not(data)
+        phone_number = data.phone_number.strip()
+        if not phone_number:
+            raise InvalidPhoneNumber(phone_number)
+
+        user = await self._user_repository.get(
+            SqlQuery[UserFields]().add_filter(
+                field=UserFields.PHONE_NUMBER, value=phone_number
+            )
+        )
+
+        code = await self._verify_service.send_login_code(phone_number=phone_number)
+        if not code:
+            user_uuid = str(user.uuid) if user else "None"
+            raise FailedToSendCode(
+                phone_number, user_uuid, "Verify service returned None"
+            )
+
+        return SendCodeResponse()
 
     async def verify_phone(self, data: VerifyCodeRequest) -> VerifyCodeResponse:
-        response = await self._auth_protocol.verify_phone(data)
+        phone_number = data.phone_number.strip()
+        code = data.code.strip()
 
-        profile = await self._profile_protocol.get_by_user_uuid(response.user.uuid)
-        if not profile:
-            response.just_created_profile = True
-            profile = await self._profile_protocol.create(response.user.uuid)
-        response.profile = profile
+        if not phone_number:
+            raise InvalidPhoneNumber(phone_number)
+        if not code or not await self._verify_service.verify_code(phone_number, code):
+            raise InvalidOrExpiredCode(phone_number)
 
-        return response
+        user = await self._user_repository.get(
+            SqlQuery[UserFields]().add_filter(
+                field=UserFields.PHONE_NUMBER, value=phone_number
+            )
+        )
+        if not user:
+            return VerifyCodeResponse(
+                token=None,
+                user=None,
+                just_created=False,
+                requires_profile_setup=True,
+            )
+
+        session = await self._session_service.create_session(
+            CreateSessionRequest(user_uuid=str(user.uuid))
+        )
+        if not session:
+            raise SessionCreationFailed(
+                str(user.uuid), "Session service returned None"
+            )
+
+        await self._verify_service.delete_code(code)
+
+        return VerifyCodeResponse(
+            token=session.token,
+            user=user,
+            just_created=False,
+            requires_profile_setup=False,
+        )
+
+    async def create_profile(
+        self, data: CreateProfileRequest
+    ) -> VerifyCodeResponse:
+        phone_number = data.phone_number.strip()
+        code = data.code.strip()
+
+        if not phone_number:
+            raise InvalidPhoneNumber(phone_number)
+        if not code or not await self._verify_service.verify_code(phone_number, code):
+            raise InvalidOrExpiredCode(phone_number)
+
+        mixins: List[UowMixin] = [self._user_repository, self._profile_protocol]
+        async with UnitOfWork(*mixins):
+            existing = await self._user_repository.get(
+                SqlQuery[UserFields]().add_filter(
+                    field=UserFields.PHONE_NUMBER, value=phone_number
+                )
+            )
+            if existing:
+                raise FailedToCreateUser(phone_number, "User already exists")
+
+            user = await self._user_repository.save(
+                UserEntity(phone_number=phone_number)
+            )
+            if not user:
+                raise FailedToCreateUser(phone_number, "Repository returned None")
+
+            await self._profile_protocol.create(user.uuid, data)
+
+        session = await self._session_service.create_session(
+            CreateSessionRequest(user_uuid=user.uuid)
+        )
+        if not session:
+            raise SessionCreationFailed(
+                str(user.uuid), "Session service returned None"
+            )
+
+        await self._verify_service.delete_code(code)
+
+        return VerifyCodeResponse(
+            token=session.token,
+            user=user,
+            just_created=True,
+            requires_profile_setup=False,
+        )
