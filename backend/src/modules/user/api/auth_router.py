@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from starlette.requests import Request
 
 from src.core.limiter import limiter
@@ -205,7 +206,7 @@ async def create_profile(
             },
         )
 
-    except FailedToCreateUser as e:
+    except (FailedToCreateUser, IntegrityError) as e:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
