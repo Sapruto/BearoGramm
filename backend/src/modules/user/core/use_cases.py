@@ -26,6 +26,7 @@ from ..models.dto.requests import (
     CreateProfileRequest,
 )
 from ..models.dto.responses import VerifyCodeResponse, UserDTO
+from ...profiles_custom.models.dto.profile_custom_requests import UpdateProfileRequest
 
 logger = get_logger(__name__)
 
@@ -36,6 +37,13 @@ class ProfileProtocol(UowProtocol, Protocol):
         user_uuid: str,
         name: Optional[str] = None,
         avatar_uuid: Optional[str] = None,
+    ) -> ProfileCustomEntity:
+        pass
+
+    async def update_by_user(
+        self,
+        user_uuid: str,
+        request: UpdateProfileRequest
     ) -> ProfileCustomEntity:
         pass
 
@@ -155,7 +163,7 @@ class AuthUseCases:
         )
 
     async def create_profile(
-        self, data: CreateProfileRequest
+        self, data: CreateProfileRequest, profile_data: UpdateProfileRequest
     ) -> UserDTO:
         token = data.token.strip()
 
@@ -185,6 +193,7 @@ class AuthUseCases:
                 raise FailedToCreateUser(phone_number, "Repository returned None")
 
             await self._profile_protocol.create(user.uuid)
+            await self._profile_protocol.update_by_user(user.uuid, profile_data)
 
         session = await self._session_service.create_session(
             CreateSessionRequest(user_uuid=user.uuid)

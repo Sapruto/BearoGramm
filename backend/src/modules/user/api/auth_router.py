@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, status, Form, UploadFile, File
 from sqlalchemy.exc import IntegrityError
 from starlette.requests import Request
 
@@ -24,6 +26,8 @@ from ..core.repositories.user_repository import get_user_repository
 from ..core.services.verify_service import get_verify_service
 from ..sessions import get_session_service_api
 from ...profiles_custom.core.exceptions import ProfileCustomAlreadyExistsError, ProfileCustomDataError
+from ...profiles_custom.models.dto.profile_custom_requests import UpdateProfileRequest
+from ...profiles_custom.models.enums import Gender
 
 auth_router = APIRouter(prefix=AuthRoutes.base, tags=["auth"])
 logger = get_logger()
@@ -165,19 +169,28 @@ async def verify_code(
         )
 
 
-@auth_router.post(
-    AuthRoutes.create_profile,
-    response_model=UserDTO,
-    status_code=status.HTTP_200_OK
-)
 @limiter.limit("10/10minutes")
 async def create_profile(
     request: Request,
-    data: CreateProfileRequest,
-    use_cases: AuthUseCases = Depends(get_use_cases)
+    data: CreateProfileRequest = Depends(),
+    name: str = Form(...),
+    username: Optional[str] = Form(default=None),
+    banner_color: Optional[str] = Form(default=None),
+    gender: Optional[Gender] = Form(default=None),
+    bio: Optional[str] = Form(default=None),
+    avatar_media: Optional[UploadFile] = File(default=None),
+    use_cases: AuthUseCases = Depends(get_use_cases),
 ) -> UserDTO:
+    profile_data = UpdateProfileRequest(
+        name=name,
+        avatar_media=avatar_media,
+        banner_color=banner_color,
+        gender=gender,
+        bio=bio,
+        username=username,
+    )
     try:
-        return await use_cases.create_profile(data)
+        return await use_cases.create_profile(data, profile_data)
 
     except InvalidPhoneNumber as e:
         raise HTTPException(
