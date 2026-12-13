@@ -78,11 +78,11 @@ class PollService:
             votes.pop(user_uuid, None)
         poll.votes = votes
 
-        new_message = await self._message_data_repository.save(data)
-        if not new_message:
+        new_message_data = await self._message_data_repository.save(data)
+        if not new_message_data:
             raise VoteNotSaved()
 
-        await self._notifier.notify_about_message_event(new_message, MessageEventType.EXTRA_DATA_UPDATE)
+        await self._notifier.notify_about_message_event_by_uuid(new_message_data.message_uuid, MessageEventType.EXTRA_DATA_UPDATE)
 
         return VoteResponse(
             results=[
