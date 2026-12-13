@@ -1,10 +1,9 @@
 from typing import Optional
 from enum import Enum
 
-from src.general.repository.sql.sql_query import SqlQuery
 from src.modules.chats.participants import get_permission_service, PermissionService
 from ..repositories.message_repository import MessageRepository, get_message_repository
-from ...models.entities.message_entity import MessageFields, MessageEntity
+from ...models.entities.message_entity import MessageEntity
 
 from src.modules.event_notification import EventNotificationService, get_notification_event_service
 from ...models.message_load_options import MessageLoadOptions
@@ -28,7 +27,7 @@ class NotificatorMessageEvents:
 
     async def notify_about_message_event_by_uuid(self, message_uuid: str, event_type: MessageEventType):
         message = await self._message_repository.get_by_uuid_with_options(
-            SqlQuery[MessageFields]().add_filter(field=MessageFields.UUID, value=message_uuid),
+            message_uuid,
             MessageLoadOptions().full(),
         )
         if not message:

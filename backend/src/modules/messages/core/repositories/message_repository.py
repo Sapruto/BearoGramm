@@ -1,6 +1,5 @@
 from datetime import datetime
 from typing import Optional, Sequence, List
-from uuid import UUID
 
 from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
@@ -114,12 +113,12 @@ class MessageRepository(BaseRepository[MessageFields, MessageEntity, MessageORM]
 
     async def get_by_uuid_with_options(
             self,
-            message_uuid: UUID,
+            message_uuid: str,
             load_options: Optional[MessageLoadOptions] = None,
     ) -> Optional[MessageEntity]:
-        query = SqlQuery[MessageFields](
-            filters=[(MessageFields.UUID, FilterOp.EQ, message_uuid)],
-            limit=1,
+        query = SqlQuery[MessageFields](limit=1).add_filter(
+            field=MessageFields.UUID,
+            value=message_uuid,
         )
         items = await self.get_all_with_options(query, load_options=load_options)
         return items[0] if items else None

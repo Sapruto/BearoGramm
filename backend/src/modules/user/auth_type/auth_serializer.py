@@ -1,0 +1,4 @@
+
+
+class BaseAuthSerializer:
+    pass
