@@ -27,7 +27,7 @@ class NotificatorMessageEvents:
         self._notification_service = notification_service or get_notification_event_service()
 
     async def notify_about_message_event_by_uuid(self, message_uuid: str, event_type: MessageEventType):
-        message = await self._message_repository.get_all_with_options(
+        message = await self._message_repository.get_by_uuid_with_options(
             SqlQuery[MessageFields]().add_filter(field=MessageFields.UUID, value=message_uuid),
             MessageLoadOptions().full(),
         )
