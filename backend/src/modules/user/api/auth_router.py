@@ -169,6 +169,10 @@ async def verify_code(
         )
 
 
+@auth_router.post(
+    AuthRoutes.create_profile,
+    status_code=status.HTTP_200_OK
+)
 @limiter.limit("10/10minutes")
 async def create_profile(
     request: Request,

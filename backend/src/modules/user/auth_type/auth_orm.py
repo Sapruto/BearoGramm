@@ -14,7 +14,6 @@ class AuthORM(Base):
         UniqueConstraint("auth_type", "identifier", name="uq_auth_type_identifier"),
     )
 
-    uuid: Mapped[str] = mapped_column(String(36), primary_key=True)
     user_uuid: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("users.uuid", ondelete="CASCADE"),
