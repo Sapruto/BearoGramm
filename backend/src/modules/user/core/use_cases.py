@@ -32,7 +32,10 @@ logger = get_logger(__name__)
 
 class ProfileProtocol(UowProtocol, Protocol):
     async def create(
-        self, user_uuid: str, data: CreateProfileRequest
+        self,
+        user_uuid: str,
+        name: Optional[str] = None,
+        avatar_uuid: Optional[str] = None,
     ) -> ProfileCustomEntity:
         pass
 
@@ -176,12 +179,12 @@ class AuthUseCases:
                 raise FailedToCreateUser(phone_number, "User already exists")
 
             user = await self._user_repository.save(
-                UserEntity(phone_number=phone_number)
+                UserEntity(phone_number=phone_number, username=data.username)
             )
             if not user:
                 raise FailedToCreateUser(phone_number, "Repository returned None")
 
-            await self._profile_protocol.create(user.uuid, data)
+            await self._profile_protocol.create(user.uuid)
 
         session = await self._session_service.create_session(
             CreateSessionRequest(user_uuid=user.uuid)
