@@ -17,7 +17,7 @@ from src.modules.user.core.exceptions import (
 )
 from src.modules.user.core.use_cases import AuthUseCases
 from src.modules.user.models.dto.requests import SendCodeRequest, VerifyCodeRequest, CreateProfileRequest
-from src.modules.user.models.dto.responses import VerifyCodeResponse
+from src.modules.user.models.dto.responses import VerifyCodeResponse, UserDTO
 from ..core.repositories.setup_profile_token_repository import get_setup_profile_repository
 from ..core.repositories.user_repository import get_user_repository
 from ..core.services.verify_service import get_verify_service
@@ -166,7 +166,7 @@ async def verify_code(
 
 @auth_router.post(
     AuthRoutes.create_profile,
-    response_model=VerifyCodeResponse,
+    response_model=UserDTO,
     status_code=status.HTTP_200_OK
 )
 @limiter.limit("10/10minutes")
@@ -174,7 +174,7 @@ async def create_profile(
     request: Request,
     data: CreateProfileRequest,
     use_cases: AuthUseCases = Depends(get_use_cases)
-) -> VerifyCodeResponse:
+) -> UserDTO:
     try:
         return await use_cases.create_profile(data)
 

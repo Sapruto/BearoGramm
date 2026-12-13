@@ -66,16 +66,6 @@ class CreateProfileRequest(BaseModel):
     )
 
     @classmethod
-    @field_validator("phone_number")
-    def validate_phone(cls, v: str) -> str:
-        return _validate_phone(v)
-
-    @classmethod
-    @field_validator("code")
-    def validate_code(cls, v: str) -> str:
-        return _validate_code(v)
-
-    @classmethod
     @field_validator("username")
     def validate_username(cls, v: str) -> str:
         v = v.strip()

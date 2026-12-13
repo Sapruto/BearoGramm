@@ -150,7 +150,7 @@ class AuthUseCases:
 
     async def create_profile(
         self, data: CreateProfileRequest
-    ) -> VerifyCodeResponse:
+    ) -> UserDTO:
         token = data.token.strip()
 
         if not token:
@@ -188,9 +188,7 @@ class AuthUseCases:
                 str(user.uuid), "Session service returned None"
             )
 
-        return VerifyCodeResponse(
+        return UserDTO(
             token=session.token,
             user=user,
-            just_created=True,
-            requires_profile_setup=False,
         )
