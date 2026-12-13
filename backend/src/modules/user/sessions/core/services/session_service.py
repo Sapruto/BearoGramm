@@ -6,7 +6,7 @@ from src.core.logger import get_logger
 from src.core.settings import Settings
 from src.general.repository.redis.redis_query import RedisQuery
 
-from .token_service import TokenService, get_token_service
+from src.general.security.jwt.token_service import TokenService, get_token_service
 from ..repositories.sessions_repository import SessionRepository, get_session_repository
 from ...models.entities.session_entity import SessionEntity, SessionFields
 from ...models.dto.session_dto import SessionDTO, CreateSessionDTO, SessionResultDTO

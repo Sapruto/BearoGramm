@@ -63,12 +63,7 @@ class CreateProfileRequest(BaseModel):
         description="Phone number in international format",
         examples=["+79001234567"],
     )
-    code: str = Field(
-        description="5-digit SMS verification code",
-        min_length=5,
-        max_length=5,
-        examples=["12345"],
-    )
+    token: str = Field(description="Token to setup profile")
     username: str = Field(
         description="Initial profile username chosen by the user",
         min_length=1,

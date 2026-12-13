@@ -1,5 +1,5 @@
 from typing import Optional
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import random
 import hashlib
 
@@ -8,7 +8,6 @@ from enum import Enum
 
 from src.general.repository.redis.redis_base_repository import BaseRedisRepository
 from src.general.repository.redis.redis_base_mapper import BaseRedisMapper
-from src.general.repository.redis.redis_query import RedisQuery
 from src.core.redis import get_redis
 from src.core.logger import get_logger
 

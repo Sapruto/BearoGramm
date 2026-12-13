@@ -17,7 +17,8 @@ from src.modules.user.core.exceptions import (
 )
 from src.modules.user.core.use_cases import AuthUseCases
 from src.modules.user.models.dto.requests import SendCodeRequest, VerifyCodeRequest, CreateProfileRequest
-from src.modules.user.models.dto.responses import SendCodeResponse, VerifyCodeResponse
+from src.modules.user.models.dto.responses import VerifyCodeResponse
+from ..core.repositories.setup_profile_token_repository import get_setup_profile_repository
 from ..core.repositories.user_repository import get_user_repository
 from ..core.services.verify_service import get_verify_service
 from ..sessions import get_session_service_api
@@ -33,12 +34,12 @@ def get_use_cases() -> AuthUseCases:
         user_repository=get_user_repository(),
         verify_service=get_verify_service(),
         session_service=get_session_service_api(),
+        setup_profile_token=get_setup_profile_repository(),
     )
 
 
 @auth_router.post(
     AuthRoutes.send_code,
-    response_model=SendCodeResponse,
     status_code=status.HTTP_200_OK
 )
 @limiter.limit("10/10minutes")
@@ -46,7 +47,7 @@ async def send_code(
     request: Request,
     data: SendCodeRequest,
     use_cases: AuthUseCases = Depends(get_use_cases)
-) -> SendCodeResponse:
+) -> None:
     try:
         return await use_cases.send_code(data)
     except InvalidPhoneNumber as e:

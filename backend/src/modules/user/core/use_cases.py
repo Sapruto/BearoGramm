@@ -1,4 +1,4 @@
-from typing import Optional, Protocol, List
+from typing import Optional, Protocol, List, Dict, Any
 
 from src.general.repository.sql.repository_protocol import RepositoryProtocol
 from src.general.repository.sql.sql_query import SqlQuery
@@ -18,13 +18,14 @@ from .exceptions import (
     SessionCreationFailed,
     InvalidPhoneNumber,
 )
+from ..models.entities.setup_profile_entities import SetupProfileTokenEntity
 from ..models.entities.user_entity import UserEntity, UserFields
 from ..models.dto.requests import (
     SendCodeRequest,
     VerifyCodeRequest,
     CreateProfileRequest,
 )
-from ..models.dto.responses import SendCodeResponse, VerifyCodeResponse
+from ..models.dto.responses import VerifyCodeResponse, UserDTO
 
 logger = get_logger(__name__)
 
@@ -50,6 +51,21 @@ class VerifyProtocol(Protocol):
         pass
 
 
+class SetupProfileTokenProtocol(Protocol):
+    async def create_token(
+        self,
+        user_identifier: str,
+        extra_claims: Optional[Dict[str, Any]] = None,
+    ) -> SetupProfileTokenEntity:
+        pass
+
+    async def verify_token(self, token: str) -> Optional[SetupProfileTokenEntity]:
+        pass
+
+    async def consume_token(self, token: str) -> Optional[SetupProfileTokenEntity]:
+        pass
+
+
 class SessionProtocol(Protocol):
     token: str
 
@@ -68,13 +84,15 @@ class AuthUseCases:
         user_repository: RepositoryProtocol,
         verify_service: VerifyProtocol,
         session_service: SessionServiceProtocol,
+        setup_profile_token: SetupProfileTokenProtocol,
     ):
         self._profile_protocol = profile_protocol
         self._user_repository = user_repository
         self._verify_service = verify_service
         self._session_service = session_service
+        self._setup_profile_token = setup_profile_token
 
-    async def send_code(self, data: SendCodeRequest) -> SendCodeResponse:
+    async def send_code(self, data: SendCodeRequest) -> None:
         phone_number = data.phone_number.strip()
         if not phone_number:
             raise InvalidPhoneNumber(phone_number)
@@ -92,8 +110,6 @@ class AuthUseCases:
                 phone_number, user_uuid, "Verify service returned None"
             )
 
-        return SendCodeResponse()
-
     async def verify_phone(self, data: VerifyCodeRequest) -> VerifyCodeResponse:
         phone_number = data.phone_number.strip()
         code = data.code.strip()
@@ -109,11 +125,12 @@ class AuthUseCases:
             )
         )
         if not user:
+            token_to_profile_setup = await self._setup_profile_token.create_token(data.phone_number)
+            token = token_to_profile_setup.token
+
             return VerifyCodeResponse(
-                token=None,
-                user=None,
-                just_created=False,
                 requires_profile_setup=True,
+                token_to_profile_setup=token,
             )
 
         session = await self._session_service.create_session(
@@ -127,9 +144,7 @@ class AuthUseCases:
         await self._verify_service.delete_code(code)
 
         return VerifyCodeResponse(
-            token=session.token,
-            user=user,
-            just_created=False,
+            user_dto=UserDTO(token=session.token, user=user),
             requires_profile_setup=False,
         )
 
@@ -137,11 +152,11 @@ class AuthUseCases:
         self, data: CreateProfileRequest
     ) -> VerifyCodeResponse:
         phone_number = data.phone_number.strip()
-        code = data.code.strip()
+        token = data.token.strip()
 
         if not phone_number:
             raise InvalidPhoneNumber(phone_number)
-        if not code or not await self._verify_service.verify_code(phone_number, code):
+        if not token or not await self._setup_profile_token.consume_token(token):
             raise InvalidOrExpiredCode(phone_number)
 
         mixins: List[UowMixin] = [self._user_repository, self._profile_protocol]
@@ -169,8 +184,6 @@ class AuthUseCases:
             raise SessionCreationFailed(
                 str(user.uuid), "Session service returned None"
             )
-
-        await self._verify_service.delete_code(code)
 
         return VerifyCodeResponse(
             token=session.token,
