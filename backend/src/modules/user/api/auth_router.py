@@ -174,7 +174,6 @@ async def create_profile(
     request: Request,
     data: CreateProfileRequest = Depends(),
     name: str = Form(...),
-    username: Optional[str] = Form(default=None),
     banner_color: Optional[str] = Form(default=None),
     gender: Optional[Gender] = Form(default=None),
     bio: Optional[str] = Form(default=None),
@@ -187,7 +186,6 @@ async def create_profile(
         banner_color=banner_color,
         gender=gender,
         bio=bio,
-        username=username,
     )
     try:
         return await use_cases.create_profile(data, profile_data)
