@@ -176,7 +176,7 @@ async def verify_code(
 @limiter.limit("10/10minutes")
 async def create_profile(
     request: Request,
-    data: CreateProfileRequest = Depends(),
+    data: CreateProfileRequest = Depends(CreateProfileRequest.as_form),
     name: str = Form(...),
     banner_color: Optional[str] = Form(default=None),
     gender: Optional[Gender] = Form(default=None),

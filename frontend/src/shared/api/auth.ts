@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import type { Gender } from "./profile";
 
 export type SendCodeRequest = {
     phone_number: string;
@@ -50,9 +51,40 @@ export const verifyCode = async (data: VerifyCodeRequest): Promise<VerifyCodeRes
 export type CreateProfileRequest = {
     token: string;
     username: string;
-}
+    name: string;
+    banner_color?: string | null;
+    gender?: Gender | null;
+    bio?: string | null;
+    avatar_media?: File | null;
+};
 
 export const createProfile = async (data: CreateProfileRequest): Promise<UserDTO> => {
-    const res = await apiClient.post('/api/auth/create_profile', data);
-    return res.data;
-}
+    const formData = new FormData();
+
+    formData.append('token', data.token);
+    formData.append('username', data.username);
+    formData.append('name', data.name);
+
+    if (data.banner_color != null) {
+        formData.append('banner_color', data.banner_color);
+    }
+
+    if (data.gender != null) {
+        formData.append('gender', data.gender);
+    }
+
+    if (data.bio != null) {
+        formData.append('bio', data.bio);
+    }
+
+    if (data.avatar_media != null) {
+        formData.append('avatar_media', data.avatar_media);
+    }
+
+    const response = await apiClient.post<UserDTO>(
+        '/api/auth/create_profile',
+        formData
+    );
+
+    return response.data;
+};

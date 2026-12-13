@@ -1,3 +1,4 @@
+from fastapi import Form
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -65,10 +66,18 @@ class CreateProfileRequest(BaseModel):
         min_length=1,
     )
 
-    @classmethod
     @field_validator("username")
+    @classmethod
     def validate_username(cls, v: str) -> str:
         v = v.strip()
         if not v:
             raise ValueError("Username cannot be empty")
         return v
+
+    @classmethod
+    def as_form(
+        cls,
+        token: str = Form(...),
+        username: str = Form(...),
+    ):
+        return cls(token=token, username=username)

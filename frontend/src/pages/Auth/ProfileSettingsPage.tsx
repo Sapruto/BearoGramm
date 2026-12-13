@@ -42,7 +42,7 @@ const ProfileSettingsPage = () => {
     const [avatar, setAvatar] = useState<{ file: File; url: string } | null>(null);
     const [showMore, setShowMore] = useState(false);
 
-    const { authToken, setToken, setUserUUID } = useAuthStore();
+    const { authToken, setToken, setUserUUID} = useAuthStore();
 
     useEffect(() => {
         return () => {
@@ -84,12 +84,12 @@ const ProfileSettingsPage = () => {
         createProfile(
             {
                 token: authToken,
-                // name: trimmedName,
+                name: trimmedName,
                 username: trimmedUsername,
-                // banner_color: banner,
-                // ...(bio.trim() && { bio: bio.trim() }),
-                // ...(gender && { gender }),
-                // ...(avatar && { avatar_media: avatar.file }),
+                banner_color: banner,
+                ...(bio.trim() && { bio: bio.trim() }),
+                ...(gender && { gender }),
+                ...(avatar && { avatar_media: avatar.file }),
             },
             {
                 onSuccess: (data) => {

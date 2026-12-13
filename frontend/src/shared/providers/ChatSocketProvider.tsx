@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { chatSocket } from '../api/wsClient';
-import { messageNotify } from '../lib/messageNotify';
+import { messageNotify, playNotifySound } from '../lib/messageNotify';
 import { queryKeys } from '../lib/queryKeys';
 import { useRemovePersonalChat } from '../lib/useRemovePersonalChat';
 import { updatePersonalChatLastMessageAt } from '../lib/updatePersonalChatLastMessageAt';
@@ -70,6 +70,9 @@ export function ChatSocketProvider({ children }: { children: React.ReactNode }) 
                     addTypingIndicator(msg.data.chat_uuid, msg.data.user_uuid);
                     break;
                 case 'friends:new_request':
+                    playNotifySound();
+                    queryClient.invalidateQueries({ queryKey: queryKeys.friendsAll });
+                    break;
                 case 'friends:changed_status':
                     queryClient.invalidateQueries({ queryKey: queryKeys.friendsAll });
                     break;

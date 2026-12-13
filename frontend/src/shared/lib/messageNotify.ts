@@ -5,8 +5,11 @@ import { queryClient } from "../api/queryClient";
 import { queryKeys } from "./queryKeys";
 import { updateChatUnreadCount } from "./useUpdateChatUnreadCount";
 
-
 const messageNotifySound = new Audio('/messageNotifySound.mp3');
+
+export function playNotifySound() {
+    messageNotifySound.play();
+}
 
 export function messageNotify(chatUUID: string | undefined, msg: MessageEntity) {
     if (msg.user_uuid === useAuthStore.getState().userUUID)
@@ -32,5 +35,5 @@ export function messageNotify(chatUUID: string | undefined, msg: MessageEntity) 
         };
     }
 
-    messageNotifySound.play();
+    playNotifySound();
 }

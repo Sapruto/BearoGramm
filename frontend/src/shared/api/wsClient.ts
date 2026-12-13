@@ -24,6 +24,7 @@ export type WSMessage =
     }
     | { type: 'friends:new_request'; data: any; }
     | { type: 'friends:changed_status'; data: any; }
+    | { type: 'extra_data_update'; data: MessageEntity; }
 
 type WSHandler = (msg: WSMessage) => void;
 
