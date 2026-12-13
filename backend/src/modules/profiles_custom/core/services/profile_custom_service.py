@@ -242,6 +242,9 @@ class ProfileCustomService:
                 result[profile.user_uuid] = profile
         return result
 
+    def get_repository(self) -> ProfileCustomRepository:
+        return self._repository
+
 
 def get_profile_custom_service() -> ProfileCustomService:
     return ProfileCustomService()

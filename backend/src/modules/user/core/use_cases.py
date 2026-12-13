@@ -39,6 +39,9 @@ class ProfileProtocol(UowProtocol, Protocol):
     async def get_by_user_uuid(self, user_uuid: str) -> Optional[ProfileCustomEntity]:
         pass
 
+    def get_repository(self) -> UowMixin:
+        pass
+
 
 class VerifyProtocol(Protocol):
     async def send_login_code(self, phone_number: str) -> Optional[str]:
@@ -162,7 +165,7 @@ class AuthUseCases:
 
         phone_number = setup_profile.user_identifier #TODO пока это телефон потому будет любой идентификатор
 
-        mixins: List[UowMixin] = [self._user_repository, self._profile_protocol]
+        mixins: List[UowMixin] = [self._user_repository, self._profile_protocol.get_repository()]
         async with UnitOfWork(*mixins):
             existing = await self._user_repository.get(
                 SqlQuery[UserFields]().add_filter(
