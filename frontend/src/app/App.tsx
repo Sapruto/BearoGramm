@@ -14,7 +14,6 @@ import NotFoundPage from "../pages/NotFoundPage/NotFoundPage"
 import { queryClient } from "../shared/api/queryClient"
 import { LoginRequiredRoute } from "../shared/routes/LoginRequiredRoute"
 import { NoLoginRequiredRoute } from "../shared/routes/NoLoginRequiredRoute"
-import { ProfileRequiredRoute } from "../shared/routes/ProfileRequiredRoute"
 import { theme, toastTheme } from "./theme"
 
 function App() {
@@ -33,17 +32,14 @@ function App() {
             <Route index element={<Navigate to="/auth/phone" />} />
             <Route path="phone" element={<AuthPhonePage />} />
             <Route path="verify" element={<AuthVerifyPage />} />
+            <Route path="/auth/profile" element={<ProfileCustomizationPage />} />
           </Route>
 
 
           <Route element={<LoginRequiredRoute />}>
-            <Route path="/profile/me" element={<ProfileCustomizationPage />} />
-
-            <Route element={<ProfileRequiredRoute />}>
-              <Route path="/chats" element={<ChatsLayout />}>
-                <Route index element={<FriendsPage />} />
-                <Route path=":uuid" element={<ChatPage />} />
-              </Route>
+            <Route path="/chats" element={<ChatsLayout />}>
+              <Route index element={<FriendsPage />} />
+              <Route path=":uuid" element={<ChatPage />} />
             </Route>
           </Route>
 

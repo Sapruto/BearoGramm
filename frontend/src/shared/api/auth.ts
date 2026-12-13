@@ -1,5 +1,4 @@
 import { apiClient } from "./client";
-import type { Profile } from "./profile";
 
 export type SendCodeRequest = {
     phone_number: string;
@@ -26,16 +25,32 @@ export type VerifyCodeRequest = {
     code: string;
 };
 
-export type VerifyCodeResponse = {
-    token: string;
-    user_uuid: string;
-    user: UserEntity;
-    just_created_profile: boolean;
-    just_created: boolean;
-    profile?: Profile;
-};
+export type VerifyCodeResponse =
+    | {
+        requires_profile_setup: true;
+        token?: string;
+        user?: UserEntity;
+        just_created: boolean;
+    }
+    | {
+        requires_profile_setup: false;
+        token: string;
+        user: UserEntity;
+        just_created: boolean;
+    };
 
 export const verifyCode = async (data: VerifyCodeRequest): Promise<VerifyCodeResponse> => {
     const res = await apiClient.post('/api/auth/verify_phone', data);
     return res.data;
 };
+
+export type CreateProfileRequest = {
+    phone_number: string;
+    code: string;
+    username: string;
+}
+
+export const createProfile = async (data: CreateProfileRequest): Promise<VerifyCodeResponse> => {
+    const res = await apiClient.post('/api/auth/create_profile', data);
+    return res.data;
+}

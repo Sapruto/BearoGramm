@@ -6,8 +6,9 @@ import { Camera, ChevronDown, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
-import { useUpdateProfile } from '../../shared/hooks/profile/useUpdateProfile';
 import { withPreventDefault } from '../../shared/lib/withPreventDefault';
+import { useCreateProfile } from '@/shared/hooks/auth/useCreateProfile';
+import { useAuthStore } from '@/store/authStore';
 
 const GENDERS = Object.keys(GENDER_LABELS) as Gender[];
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,32}$/;
@@ -28,7 +29,7 @@ const Field = ({ label, error, children }: { label: string; error?: string; chil
 );
 
 const ProfileSettingsPage = () => {
-    const { mutate: updateProfile, isPending } = useUpdateProfile();
+    const { mutate: createProfile, isPending } = useCreateProfile();
     const navigate = useNavigate();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const bannerTouched = useRef(false);
@@ -41,6 +42,8 @@ const ProfileSettingsPage = () => {
     const [banner, setBanner] = useState(DEFAULT_BANNER);
     const [avatar, setAvatar] = useState<{ file: File; url: string } | null>(null);
     const [showMore, setShowMore] = useState(false);
+
+    const { phone, code } = useAuthStore();
 
     useEffect(() => {
         return () => {
@@ -79,18 +82,20 @@ const ProfileSettingsPage = () => {
     const handleSave = () => {
         if (!canSubmit) return;
 
-        updateProfile(
+        createProfile(
             {
-                name: trimmedName,
+                phone_number: phone,
+                code,
+                // name: trimmedName,
                 username: trimmedUsername,
-                banner_color: banner,
-                ...(bio.trim() && { bio: bio.trim() }),
-                ...(gender && { gender }),
-                ...(avatar && { avatar_media: avatar.file }),
+                // banner_color: banner,
+                // ...(bio.trim() && { bio: bio.trim() }),
+                // ...(gender && { gender }),
+                // ...(avatar && { avatar_media: avatar.file }),
             },
             {
                 onSuccess: () => {
-                    navigate('/', { replace: true });
+                    navigate('/chats', { replace: true });
                     toast.success('Profile created!');
                 },
             },

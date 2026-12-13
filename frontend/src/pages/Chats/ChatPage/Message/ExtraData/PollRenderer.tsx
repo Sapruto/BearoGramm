@@ -1,4 +1,3 @@
-import type { VoteResponse } from '@/shared/api/extraData/poll';
 import type { PollExtraData } from '@/shared/api/messages';
 import { useVote } from '@/shared/hooks/extraData/poll/useVote';
 import { Check, EyeOff } from 'lucide-react';
@@ -34,7 +33,7 @@ const PollRenderer = ({ poll, messageUUID }: Props) => {
         vote(
             { message_uuid: messageUUID, option_indexes: selected },
             {
-                onSuccess: (data: VoteResponse) => {
+                onSuccess: () => {
                     setVoted(true);
                 }
             }

@@ -12,7 +12,7 @@ const AuthVerifyPage = () => {
     const navigate = useNavigate();
     const [phoneFormatted, setPhoneFormatted] = useState('');
     const [otp, setOtp] = useState('')
-    const { phone, setToken, setUserUUID } = useAuthStore();
+    const { phone, setCode, setToken, setUserUUID } = useAuthStore();
 
     const { mutate: verifyCode, isPending } = useVerifyCode();
 
@@ -46,18 +46,18 @@ const AuthVerifyPage = () => {
             { phone_number: phone, code },
             {
                 onSuccess: (data) => {
-                    setToken(data.token);
-                    setUserUUID(data.user_uuid);
+                    setCode(code);
 
-                    console.log(`Signed in ${phoneFormatted}, token: ${data.token}`);
-                    navigator.clipboard.writeText(data.token);
-
-                    if (data.just_created_profile) {
-                        navigate("/profile/me", { replace: true });
-                    } else {
-                        navigate("/", { replace: true });
-                        toast.success("Successfully signed in!");
+                    if (data.requires_profile_setup) {
+                        navigate("/auth/profile", { replace: true });
+                        return;
                     }
+
+                    setToken(data.token);
+                    setUserUUID(data.user.uuid);
+
+                    navigate("/chats", { replace: true });
+                    toast.success("Successfully signed in!");
                 }
             }
         );

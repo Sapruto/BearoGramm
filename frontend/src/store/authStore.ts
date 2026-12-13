@@ -7,6 +7,9 @@ type AuthStore = {
     phone: string;
     setPhone: (phone: string) => void;
 
+    code: string;
+    setCode: (code: string) => void;
+
     token: string | null;
     userUUID: string | null;
     setToken: (token: string) => void;
@@ -21,6 +24,9 @@ export const useAuthStore = create<AuthStore>()(
         (set, get) => ({
             phone: '',
             setPhone: (phone) => set({ phone }),
+
+            code: '',
+            setCode: (code) => set({ code }),
 
             token: null,
             userUUID: null,

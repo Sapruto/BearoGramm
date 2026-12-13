@@ -69,7 +69,7 @@ const PollForm = ({ onSubmit, isPending = false }: Props) => {
 
     const handleSubmit = () => {
         if (!canPost) return;
-        onSubmit({ question: question.trim(), options: filled, multi, anonymous });
+        onSubmit({ question: question.trim(), options: filled, multi, anonymous, votes: {} });
     };
 
     return (
