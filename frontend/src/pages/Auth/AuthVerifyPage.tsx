@@ -2,7 +2,6 @@ import { parsePhoneNumberWithError } from 'libphonenumber-js';
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { MuiOtpInput } from 'mui-one-time-password-input';
 import { useEffect, useState } from "react";
-import toast from 'react-hot-toast';
 import { useNavigate } from "react-router-dom";
 import { useVerifyCode } from '../../shared/hooks/auth/useVerifyCode';
 import { withPreventDefault } from '../../shared/lib/withPreventDefault';
@@ -12,7 +11,7 @@ const AuthVerifyPage = () => {
     const navigate = useNavigate();
     const [phoneFormatted, setPhoneFormatted] = useState('');
     const [otp, setOtp] = useState('')
-    const { phone, setCode, setToken, setUserUUID } = useAuthStore();
+    const { phone, setAuthToken, setToken, setUserUUID } = useAuthStore();
 
     const { mutate: verifyCode, isPending } = useVerifyCode();
 
@@ -46,18 +45,16 @@ const AuthVerifyPage = () => {
             { phone_number: phone, code },
             {
                 onSuccess: (data) => {
-                    setCode(code);
-
                     if (data.requires_profile_setup) {
+                        setAuthToken(data.token_to_profile_setup);
                         navigate("/auth/profile", { replace: true });
                         return;
                     }
 
-                    setToken(data.token);
-                    setUserUUID(data.user.uuid);
+                    setToken(data.user_dto.token);
+                    setUserUUID(data.user_dto.user.uuid);
 
                     navigate("/chats", { replace: true });
-                    toast.success("Successfully signed in!");
                 }
             }
         );

@@ -20,6 +20,11 @@ export type UserEntity = {
     updated_at: string,
 };
 
+export type UserDTO = {
+    token: string;
+    user: UserEntity;
+}
+
 export type VerifyCodeRequest = {
     phone_number: string;
     code: string;
@@ -28,15 +33,13 @@ export type VerifyCodeRequest = {
 export type VerifyCodeResponse =
     | {
         requires_profile_setup: true;
-        token?: string;
-        user?: UserEntity;
-        just_created: boolean;
+        user_dto?: UserDTO;
+        token_to_profile_setup: string;
     }
     | {
         requires_profile_setup: false;
-        token: string;
-        user: UserEntity;
-        just_created: boolean;
+        user_dto: UserDTO;
+        token_to_profile_setup: string;
     };
 
 export const verifyCode = async (data: VerifyCodeRequest): Promise<VerifyCodeResponse> => {
@@ -45,12 +48,11 @@ export const verifyCode = async (data: VerifyCodeRequest): Promise<VerifyCodeRes
 };
 
 export type CreateProfileRequest = {
-    phone_number: string;
-    code: string;
+    token: string;
     username: string;
 }
 
-export const createProfile = async (data: CreateProfileRequest): Promise<VerifyCodeResponse> => {
+export const createProfile = async (data: CreateProfileRequest): Promise<UserDTO> => {
     const res = await apiClient.post('/api/auth/create_profile', data);
     return res.data;
 }

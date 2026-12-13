@@ -4,7 +4,6 @@ import { ColorPicker, ColorPickerArea, ColorPickerContent, ColorPickerEyeDropper
 import { getColor } from 'colorthief';
 import { Camera, ChevronDown, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { withPreventDefault } from '../../shared/lib/withPreventDefault';
 import { useCreateProfile } from '@/shared/hooks/auth/useCreateProfile';
@@ -43,7 +42,7 @@ const ProfileSettingsPage = () => {
     const [avatar, setAvatar] = useState<{ file: File; url: string } | null>(null);
     const [showMore, setShowMore] = useState(false);
 
-    const { phone, code } = useAuthStore();
+    const { authToken, setToken, setUserUUID } = useAuthStore();
 
     useEffect(() => {
         return () => {
@@ -84,8 +83,7 @@ const ProfileSettingsPage = () => {
 
         createProfile(
             {
-                phone_number: phone,
-                code,
+                token: authToken,
                 // name: trimmedName,
                 username: trimmedUsername,
                 // banner_color: banner,
@@ -94,9 +92,11 @@ const ProfileSettingsPage = () => {
                 // ...(avatar && { avatar_media: avatar.file }),
             },
             {
-                onSuccess: () => {
+                onSuccess: (data) => {
+                    setToken(data.token);
+                    setUserUUID(data.user.uuid);
+
                     navigate('/chats', { replace: true });
-                    toast.success('Profile created!');
                 },
             },
         );
