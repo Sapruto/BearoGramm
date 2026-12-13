@@ -59,10 +59,6 @@ class VerifyCodeRequest(BaseModel):
 
 
 class CreateProfileRequest(BaseModel):
-    phone_number: str = Field(
-        description="Phone number in international format",
-        examples=["+79001234567"],
-    )
     token: str = Field(description="Token to setup profile")
     username: str = Field(
         description="Initial profile username chosen by the user",

@@ -151,13 +151,16 @@ class AuthUseCases:
     async def create_profile(
         self, data: CreateProfileRequest
     ) -> VerifyCodeResponse:
-        phone_number = data.phone_number.strip()
         token = data.token.strip()
 
-        if not phone_number:
-            raise InvalidPhoneNumber(phone_number)
-        if not token or not await self._setup_profile_token.consume_token(token):
-            raise InvalidOrExpiredCode(phone_number)
+        if not token:
+            raise InvalidOrExpiredCode()
+
+        setup_profile = await self._setup_profile_token.consume_token(token)
+        if not setup_profile:
+            raise InvalidOrExpiredCode()
+
+        phone_number = setup_profile.user_identifier #TODO пока это телефон потому будет любой идентификатор
 
         mixins: List[UowMixin] = [self._user_repository, self._profile_protocol]
         async with UnitOfWork(*mixins):

@@ -45,7 +45,7 @@ class FailedToGetLoginToken(UserException):
 
 
 class InvalidOrExpiredCode(UserException):
-    def __init__(self, phone_number: str):
+    def __init__(self, phone_number: str=""):
         self.phone_number = phone_number
         super().__init__(
             f"Invalid or expired code for {phone_number}",
@@ -73,7 +73,7 @@ class VerificationFailed(UserException):
 
 
 class InvalidPhoneNumber(UserException):
-    def __init__(self, phone_number: str):
+    def __init__(self, phone_number: str=""):
         self.phone_number = phone_number
         super().__init__(
             f"Invalid phone number format: {phone_number}",
