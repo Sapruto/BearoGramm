@@ -2,7 +2,7 @@ from typing import Any, Optional
 
 from src.general.repository.sql.sql_base_repository import BaseRepository
 from src.general.repository.sql.sql_query import SqlQuery
-from src.modules.user.core.repositories.user_repository import get_user_repository
+from src.modules.user.core.infrastructure.repositories.user_repository import get_user_repository
 from src.modules.user.core.models.entities.user_entity import UserEntity
 from ..models.entities.auth_entity import AuthEntity, AuthFields
 from ..models.enums.auth_type import AuthType

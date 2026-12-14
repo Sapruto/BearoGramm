@@ -21,12 +21,12 @@ from src.modules.user.core.models.entities.setup_profile_entities import SetupPr
 from src.modules.user.core.models import UserEntity
 from src.modules.user.core.models.dto.requests import CreateProfileRequest
 from src.modules.user.core.models import VerifyCodeResponse, UserDTO
-from ...profiles_custom.models.dto.profile_custom_requests import UpdateProfileRequest
+from src.modules.profiles_custom.models.dto.profile_custom_requests import UpdateProfileRequest
 
-from ..auth.core.base.base_auth_creator import BaseAuthCreatorModel
-from ..auth.core.base.base_auth_service import PurposeType
-from ..auth.core.registry.auth_type_registry import AuthTypeRegistry
-from ..auth.core.registry.factory import AuthCreatorAdapter
+from src.modules.user.auth.core.base.base_auth_creator import BaseAuthCreatorModel
+from src.modules.user.auth.core.base.base_auth_service import PurposeType
+from src.modules.user.auth.core.registry.auth_type_registry import AuthTypeRegistry
+from src.modules.user.auth.core.registry.factory import AuthCreatorAdapter
 
 logger = get_logger(__name__)
 

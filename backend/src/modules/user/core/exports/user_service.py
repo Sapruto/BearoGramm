@@ -5,7 +5,7 @@ from src.modules.user.sessions import SessionAPIService, get_session_service_api
 from src.core.logger import get_logger
 
 from .models import UserSessionsAPIModel, UserSessionResponseAPIModel
-from src.modules.user.core.repositories.user_repository import UserRepository, get_user_repository
+from src.modules.user.core.infrastructure.repositories.user_repository import UserRepository, get_user_repository
 from src.modules.user.core.models.entities.user_entity import UserFields, UserEntity
 
 from src.modules.user.auth.core.repositories.auth_repository import (

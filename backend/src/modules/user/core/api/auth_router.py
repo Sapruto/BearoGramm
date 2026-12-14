@@ -8,7 +8,7 @@ from src.core.limiter import limiter
 from src.core.logger import get_logger
 from src.modules.profiles_custom.core.services.profile_custom_service import get_profile_custom_service
 from .auth_route_names import AuthRoutes
-from src.modules.user.core.exceptions import (
+from src.modules.user.core.infrastructure.exceptions import (
     FailedToCreateUser,
     FailedToSendCode,
     FailedToGetLoginToken,
@@ -18,13 +18,13 @@ from src.modules.user.core.exceptions import (
     SessionCreationFailed,
     InvalidPhoneNumber, InvalidIdentifier
 )
-from src.modules.user.core.use_cases import AuthUseCases
+from src.modules.user.core.infrastructure.use_cases import AuthUseCases
 from src.modules.user.core.models.dto.requests import SendCodeRequest, VerifyCodeRequest, CreateProfileRequest
 from src.modules.user.core.models.dto.responses import VerifyCodeResponse, UserDTO
 from src.modules.user.auth.core.registry.factory import get_global_registry
 from src.modules.user.auth.core.repositories.auth_repository import get_auth_repository
-from src.modules.user.core.repositories.setup_profile_token_repository import get_setup_profile_repository
-from src.modules.user.core.repositories.user_repository import get_user_repository
+from src.modules.user.core.infrastructure.repositories.setup_profile_token_repository import get_setup_profile_repository
+from src.modules.user.core.infrastructure.repositories.user_repository import get_user_repository
 from src.modules.user.sessions import get_session_service_api
 from src.modules.profiles_custom.core.exceptions import ProfileCustomAlreadyExistsError, ProfileCustomDataError
 from src.modules.profiles_custom.models.dto.profile_custom_requests import UpdateProfileRequest

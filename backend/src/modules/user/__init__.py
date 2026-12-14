@@ -3,7 +3,7 @@ from src.modules.user.core.api.login_required import (
 )
 from src.modules.user.core.api.auth_router import auth_router
 
-from .core.exceptions import UserNotFound
+from src.modules.user.core.infrastructure.exceptions import UserNotFound
 
 __all__ = [
     "UserService",

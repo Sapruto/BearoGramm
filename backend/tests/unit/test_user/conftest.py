@@ -3,11 +3,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from src.modules.user.models.entities.user_entity import UserEntity
-from src.modules.user.models.orm.user_orm import UserORM
-from src.modules.user.core.repositories.mappers.user_mapper import UserMapper
-from src.modules.user.core.repositories.user_repository import UserRepository
-from src.modules.user.core.repositories.verification_code_repository import (
+from src.modules.user.core.models.entities.user_entity import UserEntity
+from src.modules.user.core.models.orm.user_orm import UserORM
+from src.modules.user.core.infrastructure.repositories.mappers.user_mapper import UserMapper
+from src.modules.user.core.infrastructure.repositories.user_repository import UserRepository
+from src.modules.user.core.infrastructure.repositories.verification_code_repository import (
     VerificationCodeRepository,
 )
 from src.modules.user.core.services.auth_service import UserService

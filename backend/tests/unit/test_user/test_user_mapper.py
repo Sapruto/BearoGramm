@@ -1,12 +1,10 @@
 import pytest
-from unittest.mock import AsyncMock, patch
-from datetime import datetime
-from uuid import uuid4
+from unittest.mock import patch
 import hashlib
 
-from src.modules.user.core.repositories.mappers.user_mapper import UserMapper
-from src.modules.user.models.entities.user_entity import UserEntity, UserFields
-from src.modules.user.models.orm.user_orm import UserORM
+from src.modules.user.core.infrastructure.repositories.mappers.user_mapper import UserMapper
+from src.modules.user.core.models.entities.user_entity import UserEntity, UserFields
+from src.modules.user.core.models.orm.user_orm import UserORM
 from src.general.repository.exception import NotConvertableValue
 
 
