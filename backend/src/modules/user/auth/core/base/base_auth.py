@@ -1,8 +1,6 @@
 from abc import ABC, abstractmethod
 from pydantic import BaseModel
-from typing import Any, Dict
-
-from .auth_type import AuthType
+from ..models.enums.auth_type import AuthType
 
 
 class BaseAuth(ABC, BaseModel):
@@ -10,8 +8,4 @@ class BaseAuth(ABC, BaseModel):
 
     @abstractmethod
     def get_identifier(self) -> str:
-        pass
-
-    @abstractmethod
-    def to_payload(self) -> Dict[str, Any]:
         pass

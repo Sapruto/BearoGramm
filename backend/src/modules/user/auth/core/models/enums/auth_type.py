@@ -2,6 +2,7 @@ from enum import Enum
 
 
 class AuthType(str, Enum):
+    DEFAULT = "default"
     PHONE = "phone"
     EMAIL = "email"
     PASSWORD = "password"
