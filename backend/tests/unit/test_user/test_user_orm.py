@@ -1,6 +1,6 @@
 import pytest
 from datetime import datetime
-from src.modules.user.models.orm.user_orm import UserORM
+from src.modules.user.core.models.orm.user_orm import UserORM
 
 
 @pytest.mark.unit

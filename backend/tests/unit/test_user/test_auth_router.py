@@ -1,14 +1,12 @@
 import pytest
 from unittest.mock import AsyncMock
 
-from src.modules.user.api.routers.auth_router import (
+from src.modules.user.core.api import (
     auth_router,
     get_login_token,
-    verify_phone,
 )
-from src.modules.user.models.dto.requests import SendCodeRequest, VerifyCodeRequest
-from src.modules.user.models.dto.responses import SendCodeResponse, VerifyCodeResponse
-from src.modules.user.models.entities.user_entity import UserEntity
+from src.modules.user.core.models import SendCodeRequest
+from src.modules.user.core.models.dto.responses import SendCodeResponse
 
 
 @pytest.mark.unit

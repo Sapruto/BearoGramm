@@ -1,6 +1,6 @@
 from typing import Any, Dict
 
-from sqlalchemy import Enum, ForeignKey, String, PrimaryKeyConstraint, Integer, Boolean
+from sqlalchemy import Enum as SAEnum, ForeignKey, String, PrimaryKeyConstraint, Integer, Boolean, text, JSON
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -21,12 +21,14 @@ class AuthORM(Base):
         index=True,
     )
     auth_type: Mapped[AuthType] = mapped_column(
-        Enum(AuthType, name="auth_type_enum", values_callable=lambda e: [m.value for m in e]),
+        SAEnum(AuthType, name="auth_type_enum", values_callable=lambda e: [m.value for m in e]),
         nullable=False,
     )
     identifier: Mapped[str] = mapped_column(String(255), nullable=False)
-    auth_payload: Mapped[Dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
-
-    is_verify: bool = mapped_column(Boolean, default=False)
-
-    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    auth_payload: Mapped[Dict[str, Any]] = mapped_column(
+        JSONB().with_variant(JSON(), "sqlite"),
+        nullable=False,
+        default=dict,
+    )
+    is_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")

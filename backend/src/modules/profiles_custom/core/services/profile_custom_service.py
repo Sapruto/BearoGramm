@@ -9,7 +9,7 @@ from src.modules.media.core.services.media_service import get_media_service, Med
 from src.modules.media.models.dto import MediaDTO
 from src.modules.media.models.enums import MediaType
 from src.modules.user import get_user_service, UserService
-from src.modules.user.models.entities.user_entity import UserEntity
+from src.modules.user.core.models.entities.user_entity import UserEntity
 
 from ..exceptions import (
     ProfileCustomNotFoundError,

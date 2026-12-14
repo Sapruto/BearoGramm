@@ -1,7 +1,7 @@
 import pytest
 from fastapi import status
 
-from src.modules.user.api.exports.exceptions import (
+from src.modules.user.core.api import (
     UserHaveNotAccess,
     UserNotFound,
     InvalidTokenError,

@@ -3,7 +3,7 @@ from datetime import datetime
 from uuid import uuid4
 from pydantic import ValidationError
 
-from src.modules.user.models.entities.user_entity import UserEntity, UserFields
+from src.modules.user.core.models.entities.user_entity import UserEntity, UserFields
 
 
 @pytest.mark.unit

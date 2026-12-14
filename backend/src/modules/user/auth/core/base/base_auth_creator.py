@@ -1,25 +1,28 @@
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from ..base.base_auth import BaseAuth
+from ..models.enums.auth_type import AuthType
 
 
 class BaseAuthCreatorModel(BaseModel, ABC):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    auth_type: AuthType
+
     @abstractmethod
-    def to_auth(self) -> BaseAuth:
+    def get_identifier(self) -> str:
         pass
 
     @abstractmethod
-    def build_payload(self, purpose: str, code: Optional[str] = None) -> dict[str, Any]:
+    def to_auth(self):
         pass
 
-    @staticmethod
-    def build_expected(code: str, purpose: Optional[str] = None) -> dict[str, Any]:
-        expected: dict[str, Any] = {"code": code.strip()}
-        if purpose is not None:
-            expected["purpose"] = purpose
-        return expected
+    @abstractmethod
+    def build_payload(self, purpose: str) -> dict[str, Any]:
+        pass
+
+    @abstractmethod
+    def verify(self, stored_payload: dict[str, Any]) -> bool:
+        pass

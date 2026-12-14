@@ -9,7 +9,7 @@ from src.general.security.jwt.token_service import TokenService, get_token_servi
 from src.general.repository.redis.redis_base_mapper import BaseRedisMapper
 from src.general.repository.redis.redis_base_repository import BaseRedisRepository
 
-from ...models.entities.setup_profile_entities import SetupProfileTokenEntity, SetupProfileTokenFields
+from src.modules.user.core.models.entities.setup_profile_entities import SetupProfileTokenEntity, SetupProfileTokenFields
 
 
 class SetupProfileTokenRedisMapper(

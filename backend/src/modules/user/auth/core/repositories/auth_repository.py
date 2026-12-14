@@ -1,5 +1,9 @@
+from typing import Any, Optional
+
 from src.general.repository.sql.sql_base_repository import BaseRepository
 from src.general.repository.sql.sql_query import SqlQuery
+from src.modules.user.core.repositories.user_repository import get_user_repository
+from src.modules.user.core.models.entities.user_entity import UserEntity
 from ..models.entities.auth_entity import AuthEntity, AuthFields
 from ..models.enums.auth_type import AuthType
 from ..models.orm.auth_orm import AuthORM
@@ -16,6 +20,17 @@ class AuthRepository(BaseRepository[AuthFields, AuthEntity, AuthORM]):
             identifier_field=AuthORM.identifier,
             immutable_fields=(AuthORM.user_uuid, AuthORM.auth_type),
         )
+
+    async def find_user_by_auth(self, auth_model: Any) -> Optional[UserEntity]:
+        auth_entity = await self.get_by_auth_type_and_identifier(
+            auth_model.auth_type,
+            auth_model.get_identifier(),
+        )
+        if auth_entity is None:
+            return None
+
+        user_repository = get_user_repository()
+        return await user_repository.get_by_uuid(auth_entity.user_uuid)
 
     async def get_by_auth_type_and_identifier(
         self, auth_type: AuthType, identifier: str
@@ -42,3 +57,7 @@ class AuthRepository(BaseRepository[AuthFields, AuthEntity, AuthORM]):
                 AuthFields.IDENTIFIER: identifier,
             })
         ) > 0
+
+
+def get_auth_repository() -> AuthRepository:
+    return AuthRepository()

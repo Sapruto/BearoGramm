@@ -5,7 +5,6 @@ from src.core.logger import get_logger
 from ...core.base.base_auth_service import BaseAuthService, PurposeType
 from ...core.models.enums.auth_type import AuthType
 from ...core.repositories.verify_redis_repository import (
-    VerifyEntity,
     VerifyRepository,
     get_verify_repository,
 )
@@ -15,7 +14,7 @@ from .phone_auth_creator import PhoneAuthCreator
 logger = get_logger(__name__)
 
 
-class PhoneService(BaseAuthService[PhoneAuthCreator, VerifyEntity]):
+class PhoneAuthService(BaseAuthService[PhoneAuthCreator]):
     def __init__(
         self,
         verify_repository: Optional[VerifyRepository] = None,
@@ -28,12 +27,12 @@ class PhoneService(BaseAuthService[PhoneAuthCreator, VerifyEntity]):
         return AuthType.PHONE
 
     async def initiate(self, model: PhoneAuthCreator, purpose: PurposeType) -> bool:
-        auth = model.to_auth()
         try:
-            payload = model.build_payload(purpose=purpose)
+            auth = model.to_auth()
+            payload = model.build_payload(purpose=purpose.value)
             await self.verify_repository.create_for_auth(auth=auth, payload=payload)
 
-            ttl_minutes = self.verify_repository.ttl // 60
+            ttl_minutes = max(1, self.verify_repository.ttl // 60)
             code = payload["code"]
 
             if purpose == PurposeType.LOGIN:
@@ -57,26 +56,22 @@ class PhoneService(BaseAuthService[PhoneAuthCreator, VerifyEntity]):
             return True
         except Exception as e:
             logger.error(f"Error initiating {purpose}: {e}")
-            await self.verify_repository.delete_by_auth(auth)
             return False
 
-    async def complete(self, verify_data: VerifyEntity) -> bool:
+    async def complete(self, model: PhoneAuthCreator) -> bool:
         try:
-            creator = PhoneAuthCreator(phone=verify_data.identifier)
-            auth = creator.to_auth()
-            expected = creator.build_expected(
-                code=verify_data.payload.get("code", ""),
-                purpose=verify_data.payload.get("purpose"),
-            )
-            return await self.verify_repository.verify_by_auth(
-                auth=auth,
-                expected=expected,
-                consume=True,
-            )
+            auth = model.to_auth()
+            entity = await self.verify_repository.get_by_auth(auth)
+            if entity is None:
+                return False
+            if not model.verify(entity.payload):
+                return False
+            await self.verify_repository.delete_by_auth(auth)
+            return True
         except Exception as e:
             logger.error(f"Error completing phone auth: {e}")
             return False
 
 
-def get_phone_service() -> PhoneService:
-    return PhoneService()
+def get_phone_service() -> PhoneAuthService:
+    return PhoneAuthService()

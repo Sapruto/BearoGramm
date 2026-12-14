@@ -1,6 +1,5 @@
-from typing import Any, Dict, TypeVar
+from typing import Any, Dict
 
-from ..base.base_auth import BaseAuth
 from ..base.base_auth_mapper import BaseAuthMapper
 from ..base.base_auth_service import BaseAuthService
 from ..models.enums.auth_type import AuthType
@@ -16,9 +15,6 @@ class AuthTypeAlreadyRegisteredError(ValueError):
     def __init__(self, auth_type: AuthType) -> None:
         self.auth_type = auth_type
         super().__init__(f"Auth mapper/service for auth_type={auth_type!r} is already registered")
-
-
-AuthModelT = TypeVar("AuthModelT", bound=BaseAuth)
 
 
 class AuthTypeRegistry:

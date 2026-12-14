@@ -89,3 +89,9 @@ class SessionCreationFailed(UserException):
         if reason:
             message += f": {reason}"
         super().__init__(message, {"user_uuid": user_uuid, "reason": reason})
+
+
+class InvalidIdentifier(ValueError):
+    def __init__(self, identifier: str) -> None:
+        self.identifier = identifier
+        super().__init__(f"Invalid identifier: {identifier!r}")

@@ -1,9 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
-from src.modules.user.models.dto.requests import SendCodeRequest, VerifyCodeRequest
-from src.modules.user.models.dto.responses import SendCodeResponse, VerifyCodeResponse
-from src.modules.user.models.entities.user_entity import UserEntity
+from src.modules.user.core.models import SendCodeRequest, VerifyCodeRequest
+from src.modules.user.core.models.dto.responses import VerifyCodeResponse
 
 
 @pytest.mark.unit

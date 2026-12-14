@@ -2,11 +2,11 @@ from abc import ABC, abstractmethod
 from typing import Generic, TypeVar
 from enum import Enum
 
-from ...core.base.base_auth import BaseAuth
-from ...core.models.enums.auth_type import AuthType
-from ...core.repositories.verify_redis_repository import VerifyEntity
+from .base_auth_creator import BaseAuthCreatorModel
+from ..models.enums.auth_type import AuthType
+from ..repositories.verify_redis_repository import VerifyEntity
 
-AuthTypeModel = TypeVar("AuthTypeModel", bound=BaseAuth)
+AuthTypeModel = TypeVar("AuthTypeModel", bound=BaseAuthCreatorModel)
 VerifyModel = TypeVar("VerifyModel", bound=VerifyEntity)
 
 
@@ -18,7 +18,7 @@ class PurposeType(str, Enum):
         return self.value
 
 
-class BaseAuthService(ABC, Generic[AuthTypeModel, VerifyModel]):
+class BaseAuthService(ABC, Generic[AuthTypeModel]):
     @abstractmethod
     def get_type(self) -> AuthType:
         pass
@@ -28,5 +28,5 @@ class BaseAuthService(ABC, Generic[AuthTypeModel, VerifyModel]):
         pass
 
     @abstractmethod
-    async def complete(self, verify_data: VerifyModel) -> bool:
+    async def complete(self, model: AuthTypeModel) -> bool:
         pass

@@ -16,18 +16,19 @@ from src.modules.user.core.exceptions import (
     UserNotFound,
     VerificationFailed,
     SessionCreationFailed,
-    InvalidPhoneNumber
+    InvalidPhoneNumber, InvalidIdentifier
 )
 from src.modules.user.core.use_cases import AuthUseCases
-from src.modules.user.models.dto.requests import SendCodeRequest, VerifyCodeRequest, CreateProfileRequest
-from src.modules.user.models.dto.responses import VerifyCodeResponse, UserDTO
-from ..core.repositories.setup_profile_token_repository import get_setup_profile_repository
-from ..core.repositories.user_repository import get_user_repository
-from ..core.services.verify_service import get_verify_service
-from ..sessions import get_session_service_api
-from ...profiles_custom.core.exceptions import ProfileCustomAlreadyExistsError, ProfileCustomDataError
-from ...profiles_custom.models.dto.profile_custom_requests import UpdateProfileRequest
-from ...profiles_custom.models.enums import Gender
+from src.modules.user.core.models.dto.requests import SendCodeRequest, VerifyCodeRequest, CreateProfileRequest
+from src.modules.user.core.models.dto.responses import VerifyCodeResponse, UserDTO
+from src.modules.user.auth.core.registry.factory import get_global_registry
+from src.modules.user.auth.core.repositories.auth_repository import get_auth_repository
+from src.modules.user.core.repositories.setup_profile_token_repository import get_setup_profile_repository
+from src.modules.user.core.repositories.user_repository import get_user_repository
+from src.modules.user.sessions import get_session_service_api
+from src.modules.profiles_custom.core.exceptions import ProfileCustomAlreadyExistsError, ProfileCustomDataError
+from src.modules.profiles_custom.models.dto.profile_custom_requests import UpdateProfileRequest
+from src.modules.profiles_custom.models.enums import Gender
 
 auth_router = APIRouter(prefix=AuthRoutes.base, tags=["auth"])
 logger = get_logger()
@@ -37,7 +38,8 @@ def get_use_cases() -> AuthUseCases:
     return AuthUseCases(
         profile_protocol=get_profile_custom_service(),
         user_repository=get_user_repository(),
-        verify_service=get_verify_service(),
+        auth_repository=get_auth_repository(),
+        auth_registry=get_global_registry(),
         session_service=get_session_service_api(),
         setup_profile_token=get_setup_profile_repository(),
     )
@@ -55,7 +57,7 @@ async def send_code(
 ) -> None:
     try:
         return await use_cases.send_code(data)
-    except InvalidPhoneNumber as e:
+    except (InvalidPhoneNumber, InvalidIdentifier) as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
@@ -92,6 +94,7 @@ async def send_code(
             }
         )
     except Exception as e:
+        logger.error(e)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={
@@ -113,7 +116,7 @@ async def verify_code(
     use_cases: AuthUseCases = Depends(get_use_cases)
 ) -> VerifyCodeResponse:
     try:
-        return await use_cases.verify_phone(data)
+        return await use_cases.verify(data)
     except InvalidPhoneNumber as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -123,7 +126,7 @@ async def verify_code(
                 "details": e.details
             }
         )
-    except InvalidOrExpiredCode as e:
+    except (InvalidOrExpiredCode, InvalidIdentifier) as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
@@ -160,6 +163,7 @@ async def verify_code(
             }
         )
     except Exception as e:
+        logger.error(e)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={

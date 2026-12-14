@@ -56,7 +56,7 @@ class PhoneAuthMapper(BaseAuthMapper[PhoneAuthModel]):
                 logger.error(f"Failed to decrypt phone: {e}")
                 phone = ""
 
-        return PhoneAuthModel(auth_type=self.auth_type, phone=phone)
+        return PhoneAuthModel(auth_type=self.auth_type, phone_number=phone)
 
     async def to_orm(self, entity: PhoneAuthModel) -> Dict[str, Any]:
         if not entity.phone:

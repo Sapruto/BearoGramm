@@ -2,13 +2,13 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi import HTTPException, Request
 
-from src.modules.user.api.login_required import (
+from src.modules.user.core.api.login_required import (
     login_required,
     get_current_user,
     get_current_user_depends,
     authenticate_by_token,
 )
-from src.modules.user.models.entities.user_entity import UserEntity
+from src.modules.user.core.models.entities.user_entity import UserEntity
 
 
 @pytest.mark.unit
