@@ -1,10 +1,10 @@
+import { sendVerifyCode } from '@/shared/api/auth';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { sendCode } from '../../api/auth';
 
-export const useSendCode = () => {
+export const useSendVerifyCode = () => {
     return useMutation({
-        mutationFn: sendCode,
+        mutationFn: sendVerifyCode,
         onError: () => {
             toast.error("Couldn't send the code!");
             return;

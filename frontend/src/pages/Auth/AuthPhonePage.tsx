@@ -1,7 +1,7 @@
 import { parsePhoneNumberWithError } from 'libphonenumber-js';
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from 'react-router-dom';
-import { useSendCode } from '../../shared/hooks/auth/useSendCode';
+import { useSendVerifyCode } from '../../shared/hooks/auth/useSendCode';
 import { withPreventDefault } from '../../shared/lib/withPreventDefault';
 import { useAuthStore } from '../../store/authStore';
 import PhoneNumberInput, { type PhoneNumberInputRef } from "./PhoneNumberInput";
@@ -10,7 +10,7 @@ const AuthPhonePage = () => {
     const navigate = useNavigate();
     const [phone, setPhone] = useState('');
     const { phone: phoneStore, setPhone: setPhoneStore } = useAuthStore();
-    const { mutate: sendCode, isPending } = useSendCode();
+    const { mutate: sendCode, isPending } = useSendVerifyCode();
     const phoneInputRef = useRef<PhoneNumberInputRef>(null);
 
     const handleSendCode = () => {
@@ -23,7 +23,7 @@ const AuthPhonePage = () => {
         const rawPhone = parsePhoneNumberWithError(phone).number;
 
         sendCode(
-            { phone_number: rawPhone },
+            { creator: { auth_type: 'phone', phone_number: rawPhone, credential: '' } },
             {
                 onSuccess: () => {
                     setPhoneStore(rawPhone);

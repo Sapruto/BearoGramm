@@ -1,15 +1,19 @@
 import { apiClient } from "./client";
 import type { Gender } from "./profile";
 
-export type SendCodeRequest = {
+export type PhoneAuthCreator = {
+    auth_type: 'phone';
     phone_number: string;
+    credential: string;
+}
+
+export type AuthCreator = | PhoneAuthCreator;
+
+export type SendCodeRequest = {
+    creator: AuthCreator;
 };
 
-export type SendCodeResponse = {
-    success: boolean;
-};
-
-export const sendCode = async (data: SendCodeRequest): Promise<SendCodeResponse> => {
+export const sendVerifyCode = async (data: SendCodeRequest) => {
     const res = await apiClient.post('/api/auth/send_verify_code', data);
     return res.data;
 };
@@ -27,8 +31,8 @@ export type UserDTO = {
 }
 
 export type VerifyCodeRequest = {
-    phone_number: string;
-    code: string;
+    creator: AuthCreator;
+    credential: string;
 };
 
 export type VerifyCodeResponse =

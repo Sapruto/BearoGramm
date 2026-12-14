@@ -1,5 +1,4 @@
 from fastapi import Form
-from typing import Annotated, Union
 from pydantic import BaseModel, Field, field_validator
 
 from src.modules.user.auth.core.registry.factory import AuthCreator
