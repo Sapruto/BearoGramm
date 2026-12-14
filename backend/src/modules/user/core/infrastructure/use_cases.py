@@ -27,6 +27,7 @@ from src.modules.user.auth.core.base.base_auth_service import PurposeType
 from src.modules.user.auth.core.registry.auth_type_registry import AuthTypeRegistry
 from src.modules.user.auth.core.registry.factory import AuthCreatorAdapter
 from ..models.dto.responses import VerifyCodeResponse, UserDTO
+from ...auth.core.models.entities.auth_entity import AuthEntity
 
 logger = get_logger(__name__)
 
@@ -181,7 +182,15 @@ class AuthUseCases:
             if not user:
                 raise FailedToCreateUser(identifier, "Repository returned None")
 
-            await self._auth_repository.save(creator.to_auth())
+            auth_entity = AuthEntity(
+                user_uuid=user.uuid,
+                auth_type=creator.auth_type,
+                identifier=creator.get_identifier(),
+                auth_payload=creator.model_dump(),
+                is_verified=True,
+                schema_version=1,
+            )
+            await self._auth_repository.save(auth_entity)
             await self._profile_protocol.create(user.uuid)
             await self._profile_protocol.update_by_user(user.uuid, profile_data)
 

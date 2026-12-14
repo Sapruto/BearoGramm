@@ -57,11 +57,11 @@ class BaseRepository(
                     break
 
     def __init__(
-        self,
-        mapper: Mapper,
-        model: Optional[Type[OrmModel]] = None,
-        identifier_field: Optional[InstrumentedAttribute] = None,
-        immutable_fields: Optional[Sequence[InstrumentedAttribute]] = None,
+            self,
+            mapper: Mapper,
+            model: Optional[Type[OrmModel]] = None,
+            identifier_field: Optional[Union[InstrumentedAttribute, Sequence[InstrumentedAttribute]]] = None,
+            immutable_fields: Optional[Sequence[InstrumentedAttribute]] = None,
     ):
         orm_model = model or self._default_orm_model
         if orm_model is None:
@@ -78,12 +78,17 @@ class BaseRepository(
             pk_cols = list(inspect(self._orm_model).primary_key)
             if not pk_cols:
                 raise ValueError(f"Model {self._orm_model.__name__} has no primary key")
-            identifier_field = getattr(self._orm_model, pk_cols[0].name)
+            identifier_field = [getattr(self._orm_model, c.name) for c in pk_cols]
 
-        self._identifier_field: InstrumentedAttribute = identifier_field
-        self._immutable_fields: List[InstrumentedAttribute] = list(immutable_fields or []) + [
-            self._identifier_field
-        ]
+        if isinstance(identifier_field, (list, tuple)):
+            self._identifier_fields: List[InstrumentedAttribute] = list(identifier_field)
+        else:
+            self._identifier_fields = [identifier_field]
+
+        self._identifier_field: InstrumentedAttribute = self._identifier_fields[0]
+        self._immutable_fields: List[InstrumentedAttribute] = (
+                list(immutable_fields or []) + self._identifier_fields
+        )
 
         self._session: Optional[AsyncSession] = None
         self._owns_session: bool = False
@@ -194,14 +199,13 @@ class BaseRepository(
     async def save(self, entity: EntityType) -> EntityType:
         orm_obj = await self._to_orm(entity)
 
-        identifier_field = self._identifier_field
-        identifier_name = identifier_field.key
+        identifier_names = {f.key for f in self._identifier_fields}
 
         immutable_names = {
             getattr(f, "key", getattr(f, "name", str(f)))
             for f in self._immutable_fields
         }
-        immutable_names.add(identifier_name)
+        immutable_names.update(identifier_names)
 
         data: Dict[str, Any] = {}
         for c in self._orm_model.__table__.columns:
@@ -209,9 +213,9 @@ class BaseRepository(
                 continue
             val = getattr(orm_obj, c.name)
             if val is None and (
-                c.default is not None
-                or c.server_default is not None
-                or not c.nullable
+                    c.default is not None
+                    or c.server_default is not None
+                    or not c.nullable
             ):
                 continue
             data[c.name] = val
@@ -229,21 +233,23 @@ class BaseRepository(
 
             if update_data:
                 stmt = stmt.on_conflict_do_update(
-                    index_elements=[identifier_field],
+                    index_elements=self._identifier_fields,
                     set_=update_data,
                 )
             else:
                 stmt = stmt.on_conflict_do_nothing(
-                    index_elements=[identifier_field],
+                    index_elements=self._identifier_fields,
                 )
 
             res = await session.execute(stmt.returning(self._orm_model))
             result = res.scalar_one_or_none()
 
             if result is None:
-                pk_val = data.get(identifier_name)
+                cond = and_(*[
+                    f == data.get(f.key) for f in self._identifier_fields
+                ])
                 res = await session.execute(
-                    select(self._orm_model).where(identifier_field == pk_val)
+                    select(self._orm_model).where(cond)
                 )
                 result = res.scalar_one_or_none()
 

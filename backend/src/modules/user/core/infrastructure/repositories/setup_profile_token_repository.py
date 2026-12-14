@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional, Tuple
 from uuid import uuid4
@@ -9,7 +10,10 @@ from src.general.security.jwt.token_service import TokenService, get_token_servi
 from src.general.repository.redis.redis_base_mapper import BaseRedisMapper
 from src.general.repository.redis.redis_base_repository import BaseRedisRepository
 
-from src.modules.user.core.models.entities.setup_profile_entities import SetupProfileTokenEntity, SetupProfileTokenFields
+from src.modules.user.core.models.entities.setup_profile_entities import (
+    SetupProfileTokenEntity,
+    SetupProfileTokenFields,
+)
 
 
 class SetupProfileTokenRedisMapper(
@@ -24,6 +28,7 @@ class SetupProfileTokenRedisMapper(
         SetupProfileTokenFields.TOKEN: "token",
         SetupProfileTokenFields.EXPIRES_AT: "expires_at",
         SetupProfileTokenFields.USED: "used",
+        SetupProfileTokenFields.EXTRA_CLAIMS: "extra_claims",
     }
 
     def get_id_field(self) -> Optional[SetupProfileTokenFields]:
@@ -36,9 +41,18 @@ class SetupProfileTokenRedisMapper(
             "token": self.serialize_value(entity.token),
             "expires_at": self.serialize_value(entity.expires_at),
             "used": self.serialize_value(entity.used),
+            "extra_claims": self.serialize_value(entity.extra_claims),
         }
 
     async def to_entity(self, data: Dict[str, Any]) -> SetupProfileTokenEntity:
+        raw_claims = data.get("extra_claims", "{}")
+        if isinstance(raw_claims, bytes):
+            raw_claims = raw_claims.decode("utf-8")
+        try:
+            extra_claims = json.loads(raw_claims) if raw_claims else {}
+        except (json.JSONDecodeError, TypeError):
+            extra_claims = {}
+
         return SetupProfileTokenEntity(
             jti=self.deserialize_value(data.get("jti", ""), str),
             user_identifier=self.deserialize_value(
@@ -47,6 +61,7 @@ class SetupProfileTokenRedisMapper(
             token=self.deserialize_value(data.get("token", ""), str),
             expires_at=self.deserialize_value(data.get("expires_at", ""), str),
             used=bool(self.deserialize_value(data.get("used", "false"), bool)),
+            extra_claims=extra_claims,
         )
 
     async def to_redis_value(
@@ -59,8 +74,11 @@ class SetupProfileTokenRedisMapper(
         self, redis_field: str, value: Any
     ) -> Tuple[SetupProfileTokenFields, Any]:
         entity_field = await self.to_entity_field(redis_field)
-        target_type = bool if entity_field == SetupProfileTokenFields.USED else str
-        return entity_field, self.deserialize_value(value, target_type)
+        if entity_field == SetupProfileTokenFields.USED:
+            return entity_field, self.deserialize_value(value, bool)
+        if entity_field == SetupProfileTokenFields.EXTRA_CLAIMS:
+            return entity_field, self.deserialize_value(value, dict)
+        return entity_field, self.deserialize_value(value, str)
 
     async def to_redis_field(self, field: SetupProfileTokenFields) -> str:
         if field not in self.field_mapping:
@@ -124,6 +142,7 @@ class SetupProfileTokenRepository(
             token=encoded_jwt,
             expires_at=expires_dt.isoformat(),
             used=False,
+            extra_claims=dict(extra_claims) if extra_claims else {},
         )
         return await self.save(entity)
 
@@ -144,6 +163,16 @@ class SetupProfileTokenRepository(
             or entity.token != token
             or entity.user_identifier != sub
         ):
+            return None
+
+        try:
+            expires_at = datetime.fromisoformat(entity.expires_at)
+        except ValueError:
+            return None
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) >= expires_at:
+            await self.delete_by_id(entity.jti)
             return None
 
         return entity

@@ -13,7 +13,7 @@ logger = get_logger(__name__)
 
 
 class PhoneAuthMapper(BaseAuthMapper[PhoneAuthModel]):
-    auth_type = AuthType.DEFAULT
+    auth_type = AuthType.PHONE
 
     PHONE_KEY = "phone"
     PHONE_HASH_KEY = "phone_hash"
@@ -48,18 +48,20 @@ class PhoneAuthMapper(BaseAuthMapper[PhoneAuthModel]):
 
     async def to_entity(self, orm: Dict[str, Any]) -> PhoneAuthModel:
         encrypted = orm.get(self.PHONE_KEY)
-        phone = ""
+        phone_number = ""
         if encrypted:
             try:
-                phone = await self.encrypter.decrypt_field(encrypted)
+                phone_number = await self.encrypter.decrypt_field(encrypted)
             except Exception as e:
                 logger.error(f"Failed to decrypt phone: {e}")
-                phone = ""
-
-        return PhoneAuthModel(auth_type=self.auth_type, phone_number=phone)
+                phone_number = ""
+        return PhoneAuthModel(
+            auth_type=self.auth_type,
+            phone_number=phone_number,
+        )
 
     async def to_orm(self, entity: PhoneAuthModel) -> Dict[str, Any]:
-        if not entity.phone:
+        if not entity.phone_number:
             return {
                 "auth_type": self.auth_type.value,
                 self.PHONE_KEY: None,
@@ -67,10 +69,10 @@ class PhoneAuthMapper(BaseAuthMapper[PhoneAuthModel]):
                 self.PHONE_MASK_KEY: None,
             }
 
-        encrypted = await self.encrypter.encrypt_field(entity.phone)
+        encrypted = await self.encrypter.encrypt_field(entity.phone_number)
         return {
             "auth_type": self.auth_type.value,
             self.PHONE_KEY: encrypted,
-            self.PHONE_HASH_KEY: self._hash_phone(entity.phone),
-            self.PHONE_MASK_KEY: self._mask_phone(entity.phone),
+            self.PHONE_HASH_KEY: self._hash_phone(entity.phone_number),
+            self.PHONE_MASK_KEY: self._mask_phone(entity.phone_number),
         }

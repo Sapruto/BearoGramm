@@ -3,7 +3,7 @@ from typing import Any, Optional
 from src.general.repository.sql.sql_base_repository import BaseRepository
 from src.general.repository.sql.sql_query import SqlQuery
 from src.modules.user.core.infrastructure.repositories.user_repository import get_user_repository
-from src.modules.user.core.models.entities.user_entity import UserEntity
+from src.modules.user.core.models.entities.user_entity import UserEntity, UserFields
 from ..models.entities.auth_entity import AuthEntity, AuthFields
 from ..models.enums.auth_type import AuthType
 from ..models.orm.auth_orm import AuthORM
@@ -17,7 +17,7 @@ class AuthRepository(BaseRepository[AuthFields, AuthEntity, AuthORM]):
         super().__init__(
             mapper=AuthMapper(),
             model=AuthORM,
-            identifier_field=AuthORM.identifier,
+            identifier_field=(AuthORM.auth_type, AuthORM.identifier),
             immutable_fields=(AuthORM.user_uuid, AuthORM.auth_type),
         )
 
@@ -30,7 +30,9 @@ class AuthRepository(BaseRepository[AuthFields, AuthEntity, AuthORM]):
             return None
 
         user_repository = get_user_repository()
-        return await user_repository.get_by_uuid(auth_entity.user_uuid)
+        return await user_repository.get(
+            SqlQuery(filters={UserFields.UUID: auth_entity.user_uuid})
+        )
 
     async def get_by_auth_type_and_identifier(
         self, auth_type: AuthType, identifier: str

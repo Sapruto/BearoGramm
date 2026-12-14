@@ -30,7 +30,7 @@ class UserEntity(BaseModel):
     username: Optional[str] = Field(default=None)
     email: Optional[str] = Field(default=None)
 
-    phone_number: str = Field()
+    phone_number: str = Field(default="")
 
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: Optional[datetime] = Field(default=None)

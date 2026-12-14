@@ -1,6 +1,5 @@
-from typing import Optional, Dict, Any
-
-from pydantic import BaseModel
+from typing import Any, Dict
+from pydantic import BaseModel, Field
 from enum import Enum
 
 
@@ -10,6 +9,7 @@ class SetupProfileTokenFields(str, Enum):
     TOKEN = "token"
     EXPIRES_AT = "expires_at"
     USED = "used"
+    EXTRA_CLAIMS = "extra_claims"
 
 
 class SetupProfileTokenEntity(BaseModel):
@@ -18,4 +18,4 @@ class SetupProfileTokenEntity(BaseModel):
     token: str
     expires_at: str
     used: bool = False
-    extra_claims: Optional[Dict[str, Any]]
+    extra_claims: Dict[str, Any] = Field(default_factory=dict)
