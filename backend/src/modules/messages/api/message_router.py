@@ -3,7 +3,6 @@ from typing import Optional, List
 
 from fastapi import APIRouter, Depends, HTTPException, status, Path, Query, UploadFile, File, Form
 
-from src.modules.user import get_current_user_depends, UserEntity
 from src.core.logger import get_logger
 
 from .message_router_names import MessageRoutes
@@ -34,7 +33,8 @@ from ...media.core.exceptions import InvalidMedia, NotFoundError
 from ...media.core.services.media_service import get_media_service
 
 from ..extra_data.extra_data_router import extra_data_router
-
+from ...user.core.api.login_required import get_current_user_depends
+from ...user.core.models.entities.user_entity import UserEntity
 
 logger = get_logger(__name__)
 

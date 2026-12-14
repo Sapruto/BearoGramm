@@ -5,12 +5,8 @@ from src.general.repository.sql.sql_query import SqlQuery
 from src.core.logger import get_logger
 from src.modules.profiles_custom.core.services.profile_custom_service import get_profile_custom_service, \
     ProfileCustomService
-
-from src.modules.user import (
-    UserService,
-    get_user_service,
-    UserNotFound,
-)
+from src.modules.user import UserNotFound
+from src.modules.user.core.exports.user_service import UserService, get_user_service
 
 from .notify_friend_event import get_notificator_friend_event, NotificatorFriendEvents, FriendEventType
 from ..exceptions import (

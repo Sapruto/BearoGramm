@@ -5,7 +5,7 @@ from fastapi import Request, HTTPException, status
 from src.modules.user.sessions import SessionAPIService, get_session_service_api
 from src.core.logger import get_logger
 
-from src.modules.user.core.exports import get_user_service
+from src.modules.user.core.exports.user_service import get_user_service
 from src.modules.user.core.models.entities.user_entity import UserEntity
 
 logger = get_logger(__name__)

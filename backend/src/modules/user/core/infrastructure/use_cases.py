@@ -18,15 +18,15 @@ from .exceptions import (
     InvalidIdentifier,
 )
 from src.modules.user.core.models.entities.setup_profile_entities import SetupProfileTokenEntity
-from src.modules.user.core.models import UserEntity
+from src.modules.user.core.models.entities.user_entity import UserEntity
 from src.modules.user.core.models.dto.requests import CreateProfileRequest
-from src.modules.user.core.models import VerifyCodeResponse, UserDTO
 from src.modules.profiles_custom.models.dto.profile_custom_requests import UpdateProfileRequest
 
 from src.modules.user.auth.core.base.base_auth_creator import BaseAuthCreatorModel
 from src.modules.user.auth.core.base.base_auth_service import PurposeType
 from src.modules.user.auth.core.registry.auth_type_registry import AuthTypeRegistry
 from src.modules.user.auth.core.registry.factory import AuthCreatorAdapter
+from ..models.dto.responses import VerifyCodeResponse, UserDTO
 
 logger = get_logger(__name__)
 

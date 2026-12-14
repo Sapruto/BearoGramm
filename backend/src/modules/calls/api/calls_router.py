@@ -3,11 +3,11 @@ import json
 
 from starlette.websockets import WebSocketDisconnect
 
-from src.modules.user import authenticate_by_token
 from src.core.logger import get_logger
 from src.general.websockets import safe_close
 
 from ..core.services.calls_state_service import get_calls_state_service
+from ...user.core.api.login_required import authenticate_by_token
 
 logger = get_logger(__name__)
 

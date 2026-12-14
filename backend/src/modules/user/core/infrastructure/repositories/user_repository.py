@@ -1,8 +1,8 @@
 from src.general.repository.sql.sql_base_repository import BaseRepository
 
 from .mappers.user_mapper import UserMapper
-from src.modules.user.core.models import UserFields, UserEntity
-from src.modules.user.core.models import UserORM
+from src.modules.user.core.models.entities.user_entity import UserFields, UserEntity
+from src.modules.user.core.models.orm.user_orm import UserORM
 
 
 class UserRepository(BaseRepository[UserFields, UserEntity, UserORM]):

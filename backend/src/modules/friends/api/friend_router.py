@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from src.modules.user import UserNotFound, get_current_user_depends
 
 from ..models.dto.requests import (
     SendFriendRequest,
@@ -27,6 +26,8 @@ from ..core.exceptions import (
 from ..core.use_cases import FriendUseCases
 from ..core.services.friend_service import get_friend_service
 from src.modules.chats.core.personal.personal_chat_service import get_personal_chat_service
+from ...user import UserNotFound
+from ...user.core.api.login_required import get_current_user_depends
 
 friend_router = APIRouter(prefix="/api/friends", tags=["friends"])
 

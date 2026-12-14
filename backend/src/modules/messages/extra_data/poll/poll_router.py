@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from src.modules.chats.participants import NotParticipant
-from src.modules.messages.api.message_router_names import MessageRoutes
-from src.modules.user import get_current_user_depends, UserEntity
+from src.modules.user.core.api.login_required import get_current_user_depends
+from src.modules.user.core.models.entities.user_entity import UserEntity
 
 from .poll_dto import VoteRequest, VoteResponse
 from .poll_service import (

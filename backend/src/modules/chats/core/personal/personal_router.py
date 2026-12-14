@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from src.modules.messages.core.repositories.message_repository import get_message_repository
 from src.modules.profiles_custom.core.services.profile_custom_service import get_profile_custom_service
-from src.modules.user import get_current_user_depends
+from src.modules.user.core.api.login_required import get_current_user_depends
 
 from .personal_chat_service import get_personal_chat_service
 from .personal_models import (

@@ -8,7 +8,7 @@ from src.modules.media.core.exceptions import InvalidMedia
 from src.modules.media.core.services.media_service import get_media_service, MediaService
 from src.modules.media.models.dto import MediaDTO
 from src.modules.media.models.enums import MediaType
-from src.modules.user import get_user_service, UserService
+from src.modules.user.core.exports.user_service import get_user_service, UserService
 from src.modules.user.core.models.entities.user_entity import UserEntity
 
 from ..exceptions import (

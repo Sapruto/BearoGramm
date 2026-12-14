@@ -4,10 +4,9 @@ import json
 from ..core.services.subscriber_service import get_subscriber_service
 
 from src.core.logger import get_logger
-from src.modules.user import authenticate_by_token
 
 from src.general.websockets import safe_close
-
+from ...user.core.api.login_required import authenticate_by_token
 
 logger = get_logger(__name__)
 

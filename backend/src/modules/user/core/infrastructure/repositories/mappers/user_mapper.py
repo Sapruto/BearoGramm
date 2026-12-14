@@ -8,8 +8,8 @@ from src.general.repository.exception import NotConvertableValue
 from src.core.settings import Settings
 from src.core.logger import get_logger
 
-from src.modules.user.core.models import UserORM
-from src.modules.user.core.models import UserFields, UserEntity
+from src.modules.user.core.models.orm.user_orm import UserORM
+from src.modules.user.core.models.entities.user_entity import UserFields, UserEntity
 
 logger = get_logger(__name__)
 
