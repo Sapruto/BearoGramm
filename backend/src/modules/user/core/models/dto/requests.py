@@ -14,10 +14,6 @@ class VerifyCodeRequest(BaseModel):
     creator: AuthCreator = Field(
         description="Auth creator payload (phone, email, etc.)",
     )
-    credential: str = Field(
-        description="Credential to verify: code, token, password, etc.",
-        min_length=1,
-    )
 
     @field_validator("credential")
     @classmethod

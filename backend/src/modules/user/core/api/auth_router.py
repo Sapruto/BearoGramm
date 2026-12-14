@@ -56,7 +56,7 @@ async def send_code(
     use_cases: AuthUseCases = Depends(get_use_cases)
 ) -> None:
     try:
-        return await use_cases.send_code(data)
+        return await use_cases.send_code(data.creator)
     except (InvalidPhoneNumber, InvalidIdentifier) as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
