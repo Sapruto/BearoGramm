@@ -33,7 +33,7 @@ class PhoneAuthService(BaseAuthService[PhoneAuthCreator]):
             await self.verify_repository.create_for_auth(auth=auth, payload=payload)
 
             ttl_minutes = max(1, self.verify_repository.ttl // 60)
-            code = payload["code"]
+            code = payload["credential"]
 
             if purpose == PurposeType.LOGIN:
                 sent = await self.sms_api.send_login_code(
@@ -55,7 +55,7 @@ class PhoneAuthService(BaseAuthService[PhoneAuthCreator]):
                 return False
             return True
         except Exception as e:
-            logger.error(f"Error initiating {purpose}: {e}")
+            logger.error(e, exc_info=True)
             return False
 
     async def complete(self, model: PhoneAuthCreator) -> bool:

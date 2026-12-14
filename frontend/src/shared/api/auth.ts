@@ -32,7 +32,6 @@ export type UserDTO = {
 
 export type VerifyCodeRequest = {
     creator: AuthCreator;
-    credential: string;
 };
 
 export type VerifyCodeResponse =

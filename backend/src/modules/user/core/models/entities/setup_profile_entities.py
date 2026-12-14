@@ -1,3 +1,5 @@
+from typing import Optional, Dict, Any
+
 from pydantic import BaseModel
 from enum import Enum
 
@@ -16,3 +18,4 @@ class SetupProfileTokenEntity(BaseModel):
     token: str
     expires_at: str
     used: bool = False
+    extra_claims: Optional[Dict[str, Any]]

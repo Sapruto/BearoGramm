@@ -15,14 +15,6 @@ class VerifyCodeRequest(BaseModel):
         description="Auth creator payload (phone, email, etc.)",
     )
 
-    @field_validator("credential")
-    @classmethod
-    def validate_credential(cls, v: str) -> str:
-        v = v.strip()
-        if not v:
-            raise ValueError("Credential cannot be empty")
-        return v
-
 
 class CreateProfileRequest(BaseModel):
     token: str = Field(description="Token to setup profile")

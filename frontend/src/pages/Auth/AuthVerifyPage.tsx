@@ -42,7 +42,7 @@ const AuthVerifyPage = () => {
             return;
 
         verifyCode(
-            { creator: { auth_type: 'phone', phone_number: phone, credential: code }, credential: code },
+            { creator: { auth_type: 'phone', phone_number: phone, credential: code } },
             {
                 onSuccess: (data) => {
                     if (data.requires_profile_setup) {
