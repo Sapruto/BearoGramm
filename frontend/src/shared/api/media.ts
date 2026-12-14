@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import type { AxiosRequestConfig } from 'axios';
 
 export type MediaDTO = {
     uuid: string;
@@ -9,8 +10,6 @@ export type MediaDTO = {
     uploaded_at: string;
     castrated_url: string;
 };
-
-import type { AxiosRequestConfig } from 'axios';
 
 type FormValue = string | number | boolean | Blob | null | undefined;
 

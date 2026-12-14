@@ -1,6 +1,6 @@
 import type { MessageDataEntity } from "@/shared/api/messages";
 import MediaRenderer from "./MediaRenderer";
-import PollRenderer from "./PollRenderer";
+import PollRenderer from "./Poll/PollRenderer";
 
 type Props = {
     extraData: MessageDataEntity;

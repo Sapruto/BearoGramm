@@ -54,6 +54,7 @@ export function ChatSocketProvider({ children }: { children: React.ReactNode }) 
                     }
                     break;
                 case 'message_updated':
+                case 'extra_data_update':
                     updateMessageInCache(queryClient, msg.data.chat_uuid, msg.data);
                     break;
                 case 'message_deleted':
