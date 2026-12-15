@@ -50,5 +50,9 @@
 
     "SESSIONS": {
         "SESSION_TTL_HOURS": 24
+    },
+
+    "PHONE": {
+        "CODE_LENGTH": 5
     }
 }

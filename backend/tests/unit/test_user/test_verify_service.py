@@ -25,7 +25,7 @@ class TestVerifyService:
         mock_verify_repo.delete.assert_called_once()
         mock_verify_repo.save.assert_called_once()
         mock_sms_client.send_verify_code.assert_called_once_with(
-            phone_number=phone_number, code="12345", time_of_live_per_minuts=5
+            phone_number=phone_number, code="12345", time_of_live_per_minutes=5
         )
 
     @pytest.mark.asyncio
@@ -59,7 +59,7 @@ class TestVerifyService:
         mock_verify_repo.delete.assert_called_once()
         mock_verify_repo.save.assert_called_once()
         mock_sms_client.send_login_code.assert_called_once_with(
-            phone_number=phone_number, code="12345", time_of_live_per_minuts=5
+            phone_number=phone_number, code="12345", time_of_live_per_minutes=5
         )
 
     @pytest.mark.asyncio

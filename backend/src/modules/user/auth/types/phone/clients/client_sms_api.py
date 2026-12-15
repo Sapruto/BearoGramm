@@ -23,17 +23,17 @@ class ClientSMS:
         self.sms_client = sms_client or _get_client()
 
     async def send_verify_code(
-        self, phone_number: str, code: str, time_of_live_per_minuts: int
+        self, phone_number: str, code: str, time_of_live_per_minutes: int
     ) -> bool:
         return await self.sms_client.send_verify_code(
-            phone_number, code, time_of_live_per_minuts
+            phone_number, code, time_of_live_per_minutes
         )
 
     async def send_login_code(
-        self, phone_number: str, code: str, time_of_live_per_minuts: int
+        self, phone_number: str, code: str, time_of_live_per_minutes: int
     ) -> bool:
         return await self.sms_client.send_login_code(
-            phone_number, code, time_of_live_per_minuts
+            phone_number, code, time_of_live_per_minutes
         )
 
     async def send_custom_sms(self, phone_number: str, message: str) -> bool:

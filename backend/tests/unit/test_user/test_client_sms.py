@@ -10,14 +10,14 @@ class TestClientSMS:
     @pytest.mark.asyncio
     async def test_send_verify_code(self, mock_sms_client):
         result = await mock_sms_client.send_verify_code(
-            phone_number="+79001234567", code="123456", time_of_live_per_minuts=5
+            phone_number="+79001234567", code="123456", time_of_live_per_minutes=5
         )
         assert result is True
 
     @pytest.mark.asyncio
     async def test_send_login_code(self, mock_sms_client):
         result = await mock_sms_client.send_login_code(
-            phone_number="+79001234567", code="123456", time_of_live_per_minuts=5
+            phone_number="+79001234567", code="123456", time_of_live_per_minutes=5
         )
         assert result is True
 

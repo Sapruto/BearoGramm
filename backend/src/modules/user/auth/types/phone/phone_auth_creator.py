@@ -7,8 +7,7 @@ from ...core.base.base_auth_creator import BaseAuthCreatorModel
 from ...core.models.enums.auth_type import AuthType
 from .phone_auth_model import PhoneAuthModel
 
-
-CODE_LENGTH: int = 5
+from src.core.settings import Settings
 
 
 class PhoneAuthCreator(BaseAuthCreatorModel):
@@ -16,7 +15,7 @@ class PhoneAuthCreator(BaseAuthCreatorModel):
     phone_number: str
     credential: str = ""
 
-    def _generate_code(self, length: int = CODE_LENGTH) -> str:
+    def _generate_code(self, length: int = Settings.PHONE.CODE_LENGTH) -> str:
         return "".join(str(secrets.randbelow(10)) for _ in range(length))
 
     @field_validator("phone_number")

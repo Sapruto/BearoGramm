@@ -148,6 +148,25 @@ class EncrypterSettings(BaseSettings):
 class PhoneSettings(BaseSettings):
     HASH_SALT: Optional[str] = Field(default=None)
     ASYNC_CLIENT_API_ID: Optional[str] = None
+    CODE_LENGTH: int = Field(default=5)
+
+    model_config = {"extra": "ignore"}
+
+
+class SMTPSettings(BaseSettings):
+    HOST: str = ""
+    PORT: int = 465
+    USER: str = ""
+    PASSWORD: str = ""
+    TIMEOUT: int = 30
+    MAIL_DEFAULT_SENDER: str = ""
+
+    model_config = {"extra": "ignore"}
+
+
+class EmailSettings(BaseSettings):
+    SMTP: SMTPSettings = Field(default_factory=SMTPSettings)
+    HASH_SALT: str = ""
 
     model_config = {"extra": "ignore"}
 
@@ -172,6 +191,7 @@ class SettingsModel(BaseSettings):
     JWT: JWTSettings = Field(default_factory=JWTSettings)
     ENCRYPTER: EncrypterSettings = Field(default_factory=EncrypterSettings)
     PHONE: PhoneSettings = Field(default_factory=PhoneSettings)
+    EMAIL: EmailSettings = Field(default_factory=EmailSettings)
     SESSIONS: SessionSettings = Field(default_factory=SessionSettings)
 
     MEDIA_BASE_URL: str = "http://localhost:8000/media"
@@ -215,6 +235,19 @@ class SettingsModel(BaseSettings):
             config_data["ENCRYPTER"] = {}
         config_data["ENCRYPTER"]["MASTER_KEY"] = os.getenv("MASTER_KEY")
         config_data["ENCRYPTER"]["ENCRYPT_NONCE"] = os.getenv("ENCRYPT_NONCE")
+
+        if "EMAIL" not in config_data:
+            config_data["EMAIL"] = {}
+        if "SMTP" not in config_data["EMAIL"]:
+            config_data["EMAIL"]["SMTP"] = {}
+        config_data["EMAIL"]["HASH_SALT"] = os.getenv("EMAIL_HASH_SALT", "")
+        config_data["EMAIL"]["SMTP"]["HOST"] = os.getenv("SMTP_HOST", "")
+        config_data["EMAIL"]["SMTP"]["PORT"] = int(os.getenv("SMTP_PORT", "465"))
+        config_data["EMAIL"]["SMTP"]["USER"] = os.getenv("SMTP_USER", "")
+        config_data["EMAIL"]["SMTP"]["PASSWORD"] = os.getenv("SMTP_PASSWORD", "")
+        config_data["EMAIL"]["SMTP"]["TIMEOUT"] = int(os.getenv("SMTP_TIMEOUT", "30"))
+        config_data["EMAIL"]["SMTP"]["MAIL_DEFAULT_SENDER"] = os.getenv("SMTP_MAIL_DEFAULT_SENDER", "")
+
         return cls(**config_data)
 
     model_config = {

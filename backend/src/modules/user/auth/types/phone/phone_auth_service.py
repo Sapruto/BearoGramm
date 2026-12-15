@@ -39,13 +39,13 @@ class PhoneAuthService(BaseAuthService[PhoneAuthCreator]):
                 sent = await self.sms_api.send_login_code(
                     phone_number=auth.get_identifier(),
                     code=code,
-                    time_of_live_per_minuts=ttl_minutes,
+                    time_of_live_per_minutes=ttl_minutes,
                 )
             elif purpose == PurposeType.VERIFY:
                 sent = await self.sms_api.send_verify_code(
                     phone_number=auth.get_identifier(),
                     code=code,
-                    time_of_live_per_minuts=ttl_minutes,
+                    time_of_live_per_minutes=ttl_minutes,
                 )
             else:
                 raise ValueError(f"Unsupported purpose: {purpose}")

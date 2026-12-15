@@ -24,20 +24,22 @@ class AuthMapper(BaseMapper[AuthEntity, AuthORM, AuthFields]):
     async def to_orm(self, entity: AuthEntity) -> AuthORM:
         mapper = self._registry.get_mapper(entity.auth_type)
         payload = await mapper.to_orm(entity.auth_payload)
+        identifier = await mapper.to_orm_identifier(entity.identifier)
         return AuthORM(
             user_uuid=entity.user_uuid,
             auth_type=entity.auth_type,
-            identifier=entity.identifier,
+            identifier=identifier,
             auth_payload=payload,
         )
 
     async def to_entity(self, orm: AuthORM) -> AuthEntity:
         mapper = self._registry.get_mapper(orm.auth_type)
         auth_model = await mapper.to_entity(orm.auth_payload)
+        identifier = await mapper.to_entity_identifier(orm.identifier)
         return AuthEntity(
             user_uuid=orm.user_uuid,
             auth_type=orm.auth_type,
-            identifier=orm.identifier,
+            identifier=identifier,
             auth_payload=auth_model,
         )
 
@@ -45,6 +47,10 @@ class AuthMapper(BaseMapper[AuthEntity, AuthORM, AuthFields]):
         self, field: AuthFields, value: Any
     ) -> Tuple[InstrumentedAttribute, Any]:
         orm_field = self.field_mapping[field]
+
+        if field == AuthFields.IDENTIFIER:
+            return await self._registry.get_mapper(value.auth_type).to_orm_identifier(value)
+
         if field == AuthFields.AUTH_TYPE:
             return orm_field, AuthType(value)
         if field == AuthFields.AUTH_PAYLOAD:
@@ -71,3 +77,17 @@ class AuthMapper(BaseMapper[AuthEntity, AuthORM, AuthFields]):
             return self.reverse_field_mapping[field]
         except KeyError:
             raise KeyError(f"Unknown ORM field: {field!r}") from None
+
+    async def to_orm_identifier(
+        self, identifier: Any, auth_type: AuthType
+    ) -> str:
+        auth_type = auth_type if isinstance(auth_type, AuthType) else AuthType(auth_type)
+        mapper = self._registry.get_mapper(auth_type)
+        return await mapper.to_orm_identifier(identifier)
+
+    async def to_entity_identifier(
+        self, identifier: Any, auth_type: AuthType
+    ) -> Any:
+        auth_type = auth_type if isinstance(auth_type, AuthType) else AuthType(auth_type)
+        mapper = self._registry.get_mapper(auth_type)
+        return await mapper.to_entity_identifier(identifier)

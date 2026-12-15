@@ -76,3 +76,9 @@ class PhoneAuthMapper(BaseAuthMapper[PhoneAuthModel]):
             self.PHONE_HASH_KEY: self._hash_phone(entity.phone_number),
             self.PHONE_MASK_KEY: self._mask_phone(entity.phone_number),
         }
+
+    async def to_entity_identifier(self, orm_identifier: Any) -> Any:
+        return await self.encrypter.decrypt_field(orm_identifier)
+
+    async def to_orm_identifier(self, entity_identifier: Any) -> Any:
+        return await self.encrypter.encrypt_field(entity_identifier)
