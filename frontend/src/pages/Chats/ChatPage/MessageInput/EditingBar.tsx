@@ -9,8 +9,6 @@ const EditingBar = ({ chatUUID }: { chatUUID: string }) => {
     const stop = useEditingStore((s) => s.stop);
     const toggleRemove = useEditingStore((s) => s.toggleRemoveMedia);
 
-    console.log(session)
-
     if (!session) return null;
 
     const { message, removedMediaUuids } = session;
