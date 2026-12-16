@@ -7,19 +7,19 @@ from sqlalchemy.orm import InstrumentedAttribute
 from src.general.repository.sql.sql_base_mapper import BaseMapper
 from src.general.security.encyptions.encrypter import get_encrypter
 from src.core.logger import get_logger
+from src.modules.messages.extra_data.core.factory.extra_data_union import ExtraDataUnion
 
-from ....models.orm.message_data_orm import MessageDataORM
-from ....models.entities.message_data_entity import (
+from src.modules.messages.extra_data.core.models.orm.message_data_orm import MessageDataORM
+from src.modules.messages.extra_data.core.models.entities.message_data_entity import (
     MessageDataEntity,
     MessageDataFields,
 )
-from src.modules.messages.extra_data.extra_data import ExtraData
 
 
 logger = get_logger(__name__)
 
 
-_extra_data_adapter = TypeAdapter(ExtraData)
+_extra_data_adapter = TypeAdapter(ExtraDataUnion)
 _ENCRYPTED_PREFIX = "enc::"
 
 

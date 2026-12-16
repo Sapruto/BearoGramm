@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from .poll.poll_router import poll_router
+from src.modules.messages.extra_data.types.poll.poll_router import poll_router
 
 
 extra_data_router = APIRouter()

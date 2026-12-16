@@ -6,16 +6,16 @@ from src.modules.chats.participants import (
     MessageAction,
     ResourceType,
 )
-from src.modules.messages.core.repositories.message_data_repository import (
+from src.modules.messages.extra_data.core.repositories.message_data_repository import (
     get_message_data_repository,
 )
 from src.modules.messages.core.repositories.message_repository import get_message_repository
-from src.modules.messages.models.entities.message_data_entity import MessageDataFields
-from src.modules.messages.extra_data.extra_data_type import ExtraDataType
+from src.modules.messages.extra_data.core.models.entities.message_data_entity import MessageDataFields
+from src.modules.messages.extra_data.core.models.enums.extra_data_type import ExtraDataType
 
 from .poll_data import PollExtraData
 from .poll_dto import VoteRequest, VoteResponse
-from ...core.services.notify_message_event import get_notificator_message_event, MessageEventType
+from src.modules.messages.core.services.notify_message_event import get_notificator_message_event, MessageEventType
 
 
 class PollNotFound(Exception):

@@ -2,8 +2,8 @@ from enum import Enum
 
 from pydantic import BaseModel, Field, model_validator
 
-from src.modules.messages.extra_data.extra_data_type import ExtraDataType
-from src.modules.messages.extra_data.extra_data import ExtraData
+from src.modules.messages.extra_data.core.factory.extra_data_union import ExtraDataUnion
+from src.modules.messages.extra_data.core.models.enums.extra_data_type import ExtraDataType
 
 
 class MessageDataFields(str, Enum):
@@ -19,7 +19,7 @@ class MessageDataFields(str, Enum):
 class MessageDataEntity(BaseModel):
     message_uuid: str = Field(default="")
     extra_data_type: ExtraDataType
-    payload: ExtraData
+    payload: ExtraDataUnion
     schema_version: int = Field(default=1)
 
     @model_validator(mode="after")

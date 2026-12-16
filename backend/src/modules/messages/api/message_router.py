@@ -32,7 +32,7 @@ from ...chats.core.base.chat_repository import get_chat_repository
 from ...media.core.exceptions import InvalidMedia, NotFoundError
 from ...media.core.services.media_service import get_media_service
 
-from ..extra_data.extra_data_router import extra_data_router
+from src.modules.messages.extra_data.core.factory.extra_data_router import extra_data_router
 from ...user.core.api.login_required import get_current_user_depends
 from ...user.core.models.entities.user_entity import UserEntity
 

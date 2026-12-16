@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 from fastapi import UploadFile
 
-from ..entities.message_data_entity import MessageDataEntity
+from src.modules.messages.extra_data.core.models.entities.message_data_entity import MessageDataEntity
 from ..entities.message_reference_entity import MessageReferenceEntity
 
 

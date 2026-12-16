@@ -8,11 +8,11 @@ from src.general.security.encyptions.encrypter import get_encrypter
 
 from ....models.orm.message_orm import MessageORM
 from ....models.entities.message_entity import MessageFields, MessageEntity
-from ....models.entities.message_data_entity import MessageDataEntity
+from src.modules.messages.extra_data.core.models.entities.message_data_entity import MessageDataEntity
 from ....models.entities.message_reference_entity import MessageReferenceEntity
 from ....models.message_load_options import MessageLoadOptions
 
-from .message_data_mapper import MessageDataMapper
+from src.modules.messages.extra_data.core.repositories.message_data_mapper import MessageDataMapper
 from .message_reference_mapper import MessageReferenceMapper
 
 logger = get_logger(__name__)

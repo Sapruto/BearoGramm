@@ -5,7 +5,7 @@ from enum import Enum
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from .message_data_entity import MessageDataEntity
+from src.modules.messages.extra_data.core.models.entities.message_data_entity import MessageDataEntity
 from .message_reference_entity import MessageReferenceEntity
 
 

@@ -1,11 +1,11 @@
 from src.general.repository.sql.sql_base_repository import BaseRepository
 
-from .mappers.message_data_mapper import MessageDataMapper
-from ...models.entities.message_data_entity import (
+from src.modules.messages.extra_data.core.repositories.message_data_mapper import MessageDataMapper
+from src.modules.messages.extra_data.core.models.entities.message_data_entity import (
     MessageDataFields,
     MessageDataEntity,
 )
-from ...models.orm.message_data_orm import MessageDataORM
+from src.modules.messages.extra_data.core.models.orm.message_data_orm import MessageDataORM
 
 
 class MessageDataRepository(

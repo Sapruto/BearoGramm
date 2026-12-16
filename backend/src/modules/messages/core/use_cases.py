@@ -15,10 +15,12 @@ from .exceptions import (
     DatabaseDeleteFailed,
     EmptyMessage,
     MessageNotFoundError,
-    MessageNotOwnedByUserError, MultipleExtraData,
+    MessageNotOwnedByUserError,
+    MultipleExtraData,
 )
 from .repositories.message_repository import MessageRepository
 from .services.notify_message_event import NotificatorMessageEvents, MessageEventType
+from ..extra_data.core.models.enums.extra_data_type import ExtraDataType
 from ..models.dto.requests import SendMessageRequest, UpdateMessageRequest
 from ..models.dto.responses import (
     SendMessageResponse,
@@ -26,12 +28,12 @@ from ..models.dto.responses import (
     UpdateMessageResponse,
     DeleteMessageResponse,
 )
-from ..models.entities.message_data_entity import MessageDataEntity
+from src.modules.messages.extra_data.core.models.entities.message_data_entity import MessageDataEntity
 from ..models.entities.message_entity import MessageEntity, MessageFields
-from src.modules.messages.extra_data.extra_data_type import ExtraDataType
-from src.modules.messages.extra_data.extra_data import MediaExtraData
 from ..models.message_load_options import MessageLoadOptions
-
+from src.modules.messages.extra_data.core.factory.factory import (
+    get_extra_data_provider_registry, ExtraDataProviderRegistry,
+)
 from src.general.repository.sql.sql_query import SqlQuery
 from src.modules.chats.participants import MessageAction, ResourceType
 from src.modules.chats.reading.models.entities.chat_reading_entity import ChatReadingEntity
@@ -98,6 +100,7 @@ class MessageUseCases:
         media_protocol: MediaProtocol,
         message_repository: MessageRepository,
         notify_service: NotificatorMessageEvents,
+        extra_data_registry: Optional[ExtraDataProviderRegistry] = None,
     ):
         self._permission_protocol = permission_protocol
         self._chat_protocol = chat_protocol
@@ -105,6 +108,7 @@ class MessageUseCases:
         self._media_protocol = media_protocol
         self._message_repository = message_repository
         self._notify_service = notify_service
+        self._extra_data_registry = extra_data_registry or get_extra_data_provider_registry()
 
     async def _check_access(
         self, chat_uuid: str, user_uuid: str, action: MessageAction
@@ -138,38 +142,76 @@ class MessageUseCases:
             raise MessageNotOwnedByUserError()
         return message
 
+    async def _prepare_extra_data_for_public(
+        self, messages: List[MessageEntity], viewer_uuid: Optional[str]
+    ) -> List[MessageEntity]:
+        result: List[MessageEntity] = []
+        for message in messages:
+            if message.extra_data is None:
+                result.append(message)
+                continue
+            provider = self._extra_data_registry.get(message.extra_data.extra_data_type)
+            public_payload = await provider.prepare_to_public(
+                message.extra_data.payload, viewer_uuid=viewer_uuid
+            )
+            result.append(
+                message.model_copy(
+                    update={
+                        "extra_data": message.extra_data.model_copy(
+                            update={"payload": public_payload}
+                        )
+                    }
+                )
+            )
+        return result
+
     async def _get_around(
-        self, target: MessageEntity, span_start: int, span_end: int
+        self, target: MessageEntity, span_start: int, span_end: int, viewer_uuid: Optional[str] = None
     ) -> GetMessagesResponse:
         messages = await self._message_repository.get_around(
             chat_uuid=target.chat_uuid,
             message_uuid=target.uuid,
             created_at=target.created_at,
             span_start=span_start,
+            span_end=span_end,
             load_options=MessageLoadOptions(extra=True, references=True, user=True),
         )
-        return GetMessagesResponse(messages=list(messages))
+        public = await self._prepare_extra_data_for_public(list(messages), viewer_uuid)
+        return GetMessagesResponse(messages=public)
 
-    async def _mini_upload(
-        self, files: Optional[List[UploadFile]]
+    async def _prepare_extra_data(
+        self,
+        extra_data: Optional[MessageDataEntity],
+        files: Optional[List[UploadFile]],
     ) -> Optional[MessageDataEntity]:
-        if not files:
-            return None
+        if files and extra_data is not None:
+            raise MultipleExtraData()
 
-        attachment_uuids = []
-        for file in files:
-            media_dto = await self._media_protocol.upload_media_and_add_ptr(
-                content=await file.read(),
-                filename=file.filename or "file",
-                media_type=MediaType.ATTACHMENT,
-                content_type=file.content_type,
+        context = {"files": files or [], "media_protocol": self._media_protocol}
+
+        if extra_data is None:
+            if not files:
+                return None
+            provider = self._extra_data_registry.get(ExtraDataType.MEDIA)
+            payload = await provider.upload_data(None, context=context)
+            return MessageDataEntity(
+                extra_data_type=provider.get_extra_data_type(),
+                payload=payload,
             )
-            if media_dto and media_dto.media:
-                attachment_uuids.append(media_dto.media.uuid)
 
-        return MessageDataEntity(
-            extra_data_type=ExtraDataType.MEDIA,
-            payload=MediaExtraData(media_uuids=attachment_uuids),
+        provider = self._extra_data_registry.get(extra_data.extra_data_type)
+        payload = await provider.upload_data(extra_data.payload, context=context)
+        return extra_data.model_copy(update={"payload": payload})
+
+    async def _unload_extra_data(
+        self, extra_data: Optional[MessageDataEntity]
+    ) -> None:
+        if extra_data is None:
+            return
+        provider = self._extra_data_registry.get(extra_data.extra_data_type)
+        await provider.unload_data(
+            extra_data.payload,
+            context={"media_protocol": self._media_protocol},
         )
 
     async def send_message(
@@ -179,18 +221,16 @@ class MessageUseCases:
 
         mixins: List[UowMixin] = [self._message_repository, self._media_protocol] + self._mark_read_protocol.uow_mixins
         async with UnitOfWork(*mixins):
-            media_extra_data = await self._mini_upload(request.files)
-            if media_extra_data and request.extra_data:
-                raise MultipleExtraData()
+            extra_data = await self._prepare_extra_data(request.extra_data, request.files)
 
-            if not request.message_text and not request.extra_data and not media_extra_data:
+            if not request.message_text and not extra_data:
                 raise EmptyMessage()
 
             entity = MessageEntity(
                 chat_uuid=request.chat_uuid,
                 message_text=request.message_text or "",
-                has_extra_data=request.extra_data is not None,
-                extra_data=request.extra_data or media_extra_data,
+                has_extra_data=extra_data is not None,
+                extra_data=extra_data,
                 references=request.references,
                 is_stated=request.is_stated or False,
                 user_uuid=user_uuid,
@@ -203,8 +243,10 @@ class MessageUseCases:
             if not saved_entity:
                 raise DatabaseSaveFailed()
 
+            public_entity = (await self._prepare_extra_data_for_public([saved_entity], user_uuid))[0]
+
             await self._notify_service.notify_about_message_event(
-                message=saved_entity,
+                message=public_entity,
                 event_type=MessageEventType.CREATE,
             )
             await self._mark_read_protocol.mark_read(
@@ -212,7 +254,7 @@ class MessageUseCases:
                 saved_entity.user_uuid,
                 saved_entity.uuid,
             )
-            return SendMessageResponse(message_entity=saved_entity)
+            return SendMessageResponse(message_entity=public_entity)
 
     async def update_message(
         self, request: UpdateMessageRequest, user_uuid: str
@@ -222,19 +264,25 @@ class MessageUseCases:
         )
         mixins: List[UowMixin] = [self._message_repository, self._media_protocol] + self._mark_read_protocol.uow_mixins
         async with UnitOfWork(*mixins):
-            for media_uuid in request.to_remove_file_uuids or []:
-                await self._media_protocol.remove_ptr(media_uuid)
-            media_extra_data = await self._mini_upload(request.to_add_files)
+            if request.to_remove_file_uuids:
+                for media_uuid in request.to_remove_file_uuids:
+                    await self._media_protocol.remove_ptr(media_uuid)
 
-            if media_extra_data and request.extra_data:
+            if request.extra_data is not None and request.to_add_files:
                 raise MultipleExtraData()
 
             if request.message_text is not None:
                 message.message_text = request.message_text
 
             if request.extra_data is not None:
-                message.extra_data = request.extra_data
+                provider = self._extra_data_registry.get(request.extra_data.extra_data_type)
+                payload = await provider.upload_data(
+                    request.extra_data.payload,
+                    context={"files": request.to_add_files or [], "media_protocol": self._media_protocol},
+                )
+                message.extra_data = request.extra_data.model_copy(update={"payload": payload})
             elif request.clear_extra_data:
+                await self._unload_extra_data(message.extra_data)
                 message.extra_data = None
 
             message.updated_at = datetime.now(timezone.utc)
@@ -243,11 +291,13 @@ class MessageUseCases:
             if not saved_entity:
                 raise DatabaseUpdateFailed()
 
+            public_entity = (await self._prepare_extra_data_for_public([saved_entity], user_uuid))[0]
+
             await self._notify_service.notify_about_message_event(
-                message=saved_entity,
+                message=public_entity,
                 event_type=MessageEventType.UPDATE,
             )
-            return UpdateMessageResponse(message_entity=saved_entity)
+            return UpdateMessageResponse(message_entity=public_entity)
 
     async def delete_message(
         self, message_uuid: str, user_uuid: str
@@ -258,9 +308,7 @@ class MessageUseCases:
 
         mixins: List[UowMixin] = [self._message_repository, self._media_protocol] + self._mark_read_protocol.uow_mixins
         async with UnitOfWork(*mixins):
-            if message.extra_data and message.extra_data.extra_data_type == ExtraDataType.MEDIA:
-                for media_uuid in message.extra_data.payload.media_uuids:
-                    await self._media_protocol.remove_ptr(media_uuid)
+            await self._unload_extra_data(message.extra_data)
 
             previous = await self._get_around(message, span_start=1, span_end=0)
             new_last_uuid = previous.messages[0].uuid if previous.messages else None
@@ -268,8 +316,10 @@ class MessageUseCases:
             if not await self._message_repository.delete_by_uuid(message_uuid):
                 raise DatabaseDeleteFailed()
 
+            public_message = (await self._prepare_extra_data_for_public([message], user_uuid))[0]
+
             await self._notify_service.notify_about_message_event(
-                message=message,
+                message=public_message,
                 event_type=MessageEventType.DELETE,
             )
             await self._mark_read_protocol.mark_read(
@@ -283,7 +333,7 @@ class MessageUseCases:
             MessageLoadOptions(extra=True, references=True, user=True),
         )
         await self._check_access(message.chat_uuid, user_uuid, MessageAction.GET)
-        return message
+        return (await self._prepare_extra_data_for_public([message], user_uuid))[0]
 
     async def get_messages(
         self,
@@ -305,7 +355,8 @@ class MessageUseCases:
             query,
             load_options=MessageLoadOptions(extra=True, references=True, user=True),
         )
-        return GetMessagesResponse(messages=list(messages))
+        public = await self._prepare_extra_data_for_public(list(messages), user_uuid)
+        return GetMessagesResponse(messages=public)
 
     async def get_around_message(
         self,
@@ -323,7 +374,7 @@ class MessageUseCases:
 
         left = min(-span_start, self._max_limit)
         right = min(span_end, self._max_limit - left)
-        return await self._get_around(target, left, right)
+        return await self._get_around(target, left, right, viewer_uuid=user_uuid)
 
     async def get_messages_before(
         self, before_uuid: str, limit: int, user_uuid: str
