@@ -7,7 +7,7 @@ import { useAuthStore } from '@/store/authStore';
 import { getMessageMedia, useAttachmentsKey, useEditingSession, useEditingStore } from '@/store/editingStore';
 import { BarChart3, Paperclip, Send } from 'lucide-react';
 import { Popover } from 'radix-ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import CreatePollDialog from '../CreatePollDialog';
 import type { PollDraft } from '../PollForm';
@@ -37,7 +37,7 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
     const [value, setValue] = useState('');
     const [pollOpen, setPollOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const inputRef = useRef<HTMLTextAreaElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const draftRef = useRef<string | null>(null);
 
@@ -60,6 +60,15 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
             },
         }),
     });
+
+    useLayoutEffect(() => {
+        const el = inputRef.current;
+        if (!el) return;
+
+        el.style.height = 'auto';
+        const border = el.offsetHeight - el.clientHeight;
+        el.style.height = `${el.scrollHeight + border}px`;
+    }, [value]);
 
     useEffect(() => {
         if (!session) return;
@@ -187,8 +196,8 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
         setPollOpen(false);
     };
 
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') {
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             handleSend();
         }
@@ -200,7 +209,7 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
 
     return (
         <>
-            <div className="px-4 py-3.5 border-t border-[#1f1f23] flex items-center gap-2.5">
+            <div className="px-4 py-3.5 border-t border-[#1f1f23] flex items-start gap-2.5">
                 <input
                     ref={fileInputRef}
                     type="file"
@@ -249,9 +258,9 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
                     </Popover.Portal>
                 </Popover.Root>
 
-                <input
+                <textarea
                     ref={inputRef}
-                    type="text"
+                    rows={1}
                     value={value}
                     onChange={e => {
                         setValue(e.target.value);
@@ -259,7 +268,7 @@ const MessageInput = ({ onSend, onCreatePoll, chatUUID }: Props) => {
                     }}
                     onKeyDown={handleKeyDown}
                     placeholder="Message"
-                    className="flex-1 h-10 rounded-[10px] bg-[#131316] border border-[#27272c] text-[#f4f4f5] px-3.5 text-sm outline-none focus:border-[#3a3a40]"
+                    className="flex-1 min-w-0 min-h-10 max-h-40 resize-none overflow-y-auto rounded-[10px] bg-[#131316] border border-[#27272c] text-[#f4f4f5] px-3.5 py-[9px] text-sm leading-5 outline-none focus:border-[#3a3a40]"
                 />
 
                 <button
