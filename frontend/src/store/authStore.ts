@@ -3,7 +3,15 @@ import { persist } from 'zustand/middleware';
 import { queryClient } from '../shared/api/queryClient';
 import { queryKeys } from '../shared/lib/queryKeys';
 
+export type AuthType = 'phone' | 'email';
+
 type AuthStore = {
+    authType: AuthType;
+    setAuthType: (authType: AuthType) => void;
+
+    email: string;
+    setEmail: (email: string) => void;
+
     phone: string;
     setPhone: (phone: string) => void;
 
@@ -22,6 +30,12 @@ type AuthStore = {
 export const useAuthStore = create<AuthStore>()(
     persist(
         (set, get) => ({
+            authType: 'phone',
+            setAuthType: (authType) => set({ authType }),
+
+            email: '',
+            setEmail: (email) => set({ email }),
+
             phone: '',
             setPhone: (phone) => set({ phone }),
 

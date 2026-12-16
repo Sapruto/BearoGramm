@@ -42,3 +42,5 @@ py_svg_hush~=0.3.0
 botocore~=1.43.91
 
 contextvars==2.4
+
+aiosmtplib==5.1.3

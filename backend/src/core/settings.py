@@ -167,6 +167,7 @@ class SMTPSettings(BaseSettings):
 class EmailSettings(BaseSettings):
     SMTP: SMTPSettings = Field(default_factory=SMTPSettings)
     HASH_SALT: str = ""
+    CODE_LENGTH: int = 5
 
     model_config = {"extra": "ignore"}
 

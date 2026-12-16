@@ -2,6 +2,7 @@ from typing import Optional, Protocol, List, Dict, Any
 
 from src.general.repository.sql.repository_protocol import RepositoryProtocol
 from src.core.logger import get_logger
+from src.general.repository.sql.sql_query import SqlQuery
 from src.general.uow.unit_of_work import UnitOfWork
 from src.general.uow.uow_mixin import UowMixin
 from src.general.uow.uow_protocol import UowProtocol
@@ -18,7 +19,7 @@ from .exceptions import (
     InvalidIdentifier,
 )
 from src.modules.user.core.models.entities.setup_profile_entities import SetupProfileTokenEntity
-from src.modules.user.core.models.entities.user_entity import UserEntity
+from src.modules.user.core.models.entities.user_entity import UserEntity, UserFields
 from src.modules.user.core.models.dto.requests import CreateProfileRequest
 from src.modules.profiles_custom.models.dto.profile_custom_requests import UpdateProfileRequest
 
@@ -28,6 +29,7 @@ from src.modules.user.auth.core.registry.auth_type_registry import AuthTypeRegis
 from src.modules.user.auth.core.registry.factory import AuthCreatorAdapter
 from ..models.dto.responses import VerifyCodeResponse, UserDTO
 from ...auth.core.models.entities.auth_entity import AuthEntity
+from ...auth.core.models.enums.auth_type import AuthType
 
 logger = get_logger(__name__)
 
@@ -71,7 +73,9 @@ class SetupProfileTokenProtocol(Protocol):
 
 
 class AuthRepositoryProtocol(RepositoryProtocol):
-    async def find_user_by_auth(self, auth_model: Any) -> Optional[UserEntity]:
+    async def get_by_auth_type_and_identifier(
+        self, auth_type: AuthType, identifier: str
+    ) -> Optional[AuthEntity]:
         pass
 
 
@@ -121,27 +125,60 @@ class AuthUseCases:
 
         service = self._auth_registry.get_service(creator.auth_type)
         if not await service.complete(creator):
+            logger.warning(
+                "verify: code rejected auth_type=%s identifier=%r",
+                creator.auth_type, identifier,
+            )
             raise InvalidOrExpiredCode(identifier)
 
-        user = await self._auth_repository.find_user_by_auth(creator.to_auth())
-        if not user:
+        logger.info(
+            "verify: lookup auth_type=%s (%s) identifier=%r raw_identifier=%r",
+            creator.auth_type, type(creator.auth_type).__name__,
+            identifier, creator.get_identifier(),
+        )
+
+        auth = await self._auth_repository.get_by_auth_type_and_identifier(
+            creator.auth_type, identifier
+        )
+        logger.info(
+            "verify: lookup result found=%s auth_user_uuid=%s",
+            auth is not None, getattr(auth, "user_uuid", None),
+        )
+
+        if not auth:
+            logger.warning(
+                "verify: auth record NOT found -> requires_profile_setup=True "
+                "auth_type=%s identifier=%r",
+                creator.auth_type, identifier,
+            )
             token = await self._setup_profile_token.create_token(
                 identifier,
                 extra_claims={"creator": creator.model_dump()},
             )
+            logger.info("verify: setup token created for identifier=%r", identifier)
             return VerifyCodeResponse(
                 requires_profile_setup=True,
                 token_to_profile_setup=token.token,
             )
 
+        user = await self._user_repository.get(SqlQuery[UserFields]().add_filter(field=UserFields.UUID, value=auth.user_uuid))
+        if not user:
+            logger.error(
+                "verify: auth exists but user not found auth_user_uuid=%s",
+                auth.user_uuid,
+            )
+            raise InvalidOrExpiredCode(identifier)
+
         session = await self._session_service.create_session(
             CreateSessionRequest(user_uuid=str(user.uuid))
         )
         if not session:
+            logger.error("verify: session creation failed user_uuid=%s", user.uuid)
             raise SessionCreationFailed(
                 str(user.uuid), "Session service returned None"
             )
 
+        logger.info("verify: login ok user_uuid=%s", user.uuid)
         return VerifyCodeResponse(
             user_dto=UserDTO(token=session.token, user=user),
             requires_profile_setup=False,
@@ -172,7 +209,9 @@ class AuthUseCases:
             self._profile_protocol.get_repository(),
         ]
         async with UnitOfWork(*mixins):
-            existing = await self._auth_repository.find_user_by_auth(creator.to_auth())
+            existing = await self._auth_repository.get_by_auth_type_and_identifier(
+                creator.auth_type, identifier
+            )
             if existing:
                 raise FailedToCreateUser(identifier, "User already exists")
 

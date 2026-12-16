@@ -7,15 +7,24 @@ from ...core.base.base_auth_creator import BaseAuthCreatorModel
 from ...core.models.enums.auth_type import AuthType
 from .email_auth_model import EmailAuthModel
 
+from src.core.settings import Settings
+
 
 class EmailAuthCreator(BaseAuthCreatorModel):
     auth_type: Literal[AuthType.EMAIL] = AuthType.EMAIL
     email: str
+    credential: str = ""
+
+    def _generate_code(self, length: int = Settings.EMAIL.CODE_LENGTH) -> str:
+        return "".join(str(secrets.randbelow(10)) for _ in range(length))
 
     @field_validator("email")
     @classmethod
     def _normalize_email(cls, v: str) -> str:
-        return v.strip().lower()
+        v = v.strip()
+        if not v:
+            raise ValueError("phone_number must not be empty")
+        return v
 
     def get_identifier(self) -> str:
         return self.email

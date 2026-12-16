@@ -7,7 +7,13 @@ export type PhoneAuthCreator = {
     credential: string;
 }
 
-export type AuthCreator = | PhoneAuthCreator;
+export type EmailAuthCreator = {
+    auth_type: 'email';
+    email: string;
+    credential: string;
+}
+
+export type AuthCreator = | PhoneAuthCreator | EmailAuthCreator;
 
 export type SendCodeRequest = {
     creator: AuthCreator;

@@ -36,11 +36,11 @@ class AuthRepository(BaseRepository[AuthFields, AuthEntity, AuthORM]):
 
     async def get_by_auth_type_and_identifier(
         self, auth_type: AuthType, identifier: str
-    ) -> AuthEntity | None:
+    ) -> Optional[AuthEntity]:
         return await self.get(
             SqlQuery(filters={
                 AuthFields.AUTH_TYPE: auth_type,
-                AuthFields.IDENTIFIER: await self._mapper.to_orm_identifier(identifier),
+                AuthFields.IDENTIFIER: await self._mapper.to_orm_identifier(identifier, auth_type),
             })
         )
 
