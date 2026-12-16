@@ -125,37 +125,17 @@ class AuthUseCases:
 
         service = self._auth_registry.get_service(creator.auth_type)
         if not await service.complete(creator):
-            logger.warning(
-                "verify: code rejected auth_type=%s identifier=%r",
-                creator.auth_type, identifier,
-            )
             raise InvalidOrExpiredCode(identifier)
-
-        logger.info(
-            "verify: lookup auth_type=%s (%s) identifier=%r raw_identifier=%r",
-            creator.auth_type, type(creator.auth_type).__name__,
-            identifier, creator.get_identifier(),
-        )
 
         auth = await self._auth_repository.get_by_auth_type_and_identifier(
             creator.auth_type, identifier
         )
-        logger.info(
-            "verify: lookup result found=%s auth_user_uuid=%s",
-            auth is not None, getattr(auth, "user_uuid", None),
-        )
 
         if not auth:
-            logger.warning(
-                "verify: auth record NOT found -> requires_profile_setup=True "
-                "auth_type=%s identifier=%r",
-                creator.auth_type, identifier,
-            )
             token = await self._setup_profile_token.create_token(
                 identifier,
                 extra_claims={"creator": creator.model_dump()},
             )
-            logger.info("verify: setup token created for identifier=%r", identifier)
             return VerifyCodeResponse(
                 requires_profile_setup=True,
                 token_to_profile_setup=token.token,
@@ -163,22 +143,16 @@ class AuthUseCases:
 
         user = await self._user_repository.get(SqlQuery[UserFields]().add_filter(field=UserFields.UUID, value=auth.user_uuid))
         if not user:
-            logger.error(
-                "verify: auth exists but user not found auth_user_uuid=%s",
-                auth.user_uuid,
-            )
             raise InvalidOrExpiredCode(identifier)
 
         session = await self._session_service.create_session(
             CreateSessionRequest(user_uuid=str(user.uuid))
         )
         if not session:
-            logger.error("verify: session creation failed user_uuid=%s", user.uuid)
             raise SessionCreationFailed(
                 str(user.uuid), "Session service returned None"
             )
 
-        logger.info("verify: login ok user_uuid=%s", user.uuid)
         return VerifyCodeResponse(
             user_dto=UserDTO(token=session.token, user=user),
             requires_profile_setup=False,

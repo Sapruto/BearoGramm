@@ -57,10 +57,10 @@ class AuthMapper(BaseMapper[AuthEntity, AuthORM, AuthFields]):
         )
 
     async def to_orm_value(
-            self,
-            field: AuthFields,
-            value: Any,
-            auth_type: Optional[Union[AuthType, str]] = None,
+        self,
+        field: AuthFields,
+        value: Any,
+        auth_type: Optional[Union[AuthType, str]] = None,
     ) -> Tuple[InstrumentedAttribute, Any]:
         orm_field = await self.to_orm_field(field)
 

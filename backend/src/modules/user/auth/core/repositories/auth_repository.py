@@ -24,7 +24,7 @@ class AuthRepository(BaseRepository[AuthFields, AuthEntity, AuthORM]):
     async def find_user_by_auth(self, auth_model: Any) -> Optional[UserEntity]:
         auth_entity = await self.get_by_auth_type_and_identifier(
             auth_model.auth_type,
-            await self._mapper.to_orm_identifier(auth_model.get_identifier(), auth_model.auth_type),
+            auth_model.get_identifier(),
         )
         if auth_entity is None:
             return None
@@ -56,7 +56,7 @@ class AuthRepository(BaseRepository[AuthFields, AuthEntity, AuthORM]):
             SqlQuery(filters={
                 AuthFields.USER_UUID: user_uuid,
                 AuthFields.AUTH_TYPE: auth_type,
-                AuthFields.IDENTIFIER: identifier,
+                AuthFields.IDENTIFIER: await self._mapper.to_orm_identifier(identifier, auth_type),
             })
         ) > 0
 
