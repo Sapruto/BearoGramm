@@ -63,7 +63,6 @@ async def send_code(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "error": "INVALID_PHONE_NUMBER",
-                "message": e.message,
                 "details": e.details
             }
         )
@@ -72,7 +71,6 @@ async def send_code(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={
                 "error": "FAILED_TO_CREATE_USER",
-                "message": e.message,
                 "details": e.details
             }
         )
@@ -81,7 +79,6 @@ async def send_code(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={
                 "error": "FAILED_TO_SEND_CODE",
-                "message": e.message,
                 "details": e.details
             }
         )
@@ -90,7 +87,6 @@ async def send_code(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={
                 "error": "FAILED_TO_GET_LOGIN_TOKEN",
-                "message": e.message,
                 "details": e.details
             }
         )
@@ -123,7 +119,6 @@ async def verify_code(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "error": "INVALID_PHONE_NUMBER",
-                "message": e.message,
                 "details": e.details
             }
         )
@@ -132,7 +127,6 @@ async def verify_code(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "error": "INVALID_OR_EXPIRED_CODE",
-                "message": e.message,
                 "details": e.details
             }
         )
@@ -141,7 +135,6 @@ async def verify_code(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={
                 "error": "USER_NOT_FOUND",
-                "message": e.message,
                 "details": e.details
             }
         )
@@ -150,7 +143,6 @@ async def verify_code(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={
                 "error": "SESSION_CREATION_FAILED",
-                "message": e.message,
                 "details": e.details
             }
         )
@@ -159,7 +151,6 @@ async def verify_code(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={
                 "error": "VERIFICATION_FAILED",
-                "message": e.message,
                 "details": e.details
             }
         )
@@ -204,7 +195,6 @@ async def create_profile(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "error": "INVALID_PHONE_NUMBER",
-                "message": e.message,
                 "details": e.details,
             },
         )
@@ -213,7 +203,6 @@ async def create_profile(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "error": "INVALID_OR_EXPIRED_CODE",
-                "message": e.message,
                 "details": e.details,
             },
         )
@@ -231,8 +220,7 @@ async def create_profile(
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "error": "FAILED_TO_CREATE_USER",
-                "message": e.message,
-                "details": e.details,
+                "details": e.detail,
             },
         )
 
@@ -241,7 +229,6 @@ async def create_profile(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={
                 "error": "SESSION_CREATION_FAILED",
-                "message": e.message,
                 "details": e.details,
             },
         )
@@ -253,6 +240,5 @@ async def create_profile(
             detail={
                 "error": "INTERNAL_SERVER_ERROR",
                 "message": "An unexpected error occurred",
-
             },
         )

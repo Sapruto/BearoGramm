@@ -1,6 +1,6 @@
 from typing import Literal, List, Dict, Any
 
-from pydantic import Field, field_serializer
+from pydantic import Field
 
 from src.modules.messages.extra_data.base import BaseExtraData
 from src.modules.messages.extra_data.extra_data_type import ExtraDataType
@@ -18,8 +18,9 @@ class PollExtraData(BaseExtraData):
     def sensitive_fields(cls) -> List[str]:
         return ["question", "options"]
 
-    @field_serializer("votes", when_used="json")
-    def _hide_voters(self, votes: Dict[str, List[str]], _info) -> Dict[str, Any]:
-        if not self.anonymous:
-            return votes
-        return {str(k): len(v) for k, v in votes.items()}
+    def public_dict(self) -> Dict[str, Any]:
+        data = self.model_dump(mode="json")
+        if self.anonymous:
+            data["votes"] = {str(k): len(v) for k, v in self.votes.items()}
+            data["votes_hidden"] = True
+        return data
