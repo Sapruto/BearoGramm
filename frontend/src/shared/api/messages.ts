@@ -68,7 +68,8 @@ export type EmbedExtraData = {
 export type MediaExtraData = {
     extra_data_type: 'media';
     media_uuids: string[];
-    attachments: MediaDTO[];
+    caption?: string;
+    media: MediaDTO[];
 };
 
 type MessageDataBase = {

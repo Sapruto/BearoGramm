@@ -18,7 +18,7 @@ type EditingState = {
 };
 
 export const getMessageMedia = (msg: MessageEntity): MediaDTO[] =>
-    msg.extra_data?.extra_data_type === 'media' ? msg.extra_data.payload.attachments ?? [] : [];
+    msg.extra_data?.extra_data_type === 'media' ? msg.extra_data.payload.media ?? [] : [];
 
 export const useEditingStore = create<EditingState>((set) => ({
     sessions: {},

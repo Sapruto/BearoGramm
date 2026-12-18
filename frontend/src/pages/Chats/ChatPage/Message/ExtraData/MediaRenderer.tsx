@@ -24,14 +24,14 @@ const MediaRenderer = ({ media }: Props) => {
     const [lightboxIndex, setLightboxIndex] = useState(-1);
 
     const { images, videos, audios, files } = useMemo(() => {
-        const a = media.attachments;
+        const a = media.media;
         return {
             images: a.filter(isImage),
             videos: a.filter(isVideo),
             audios: a.filter(isAudio),
             files: a.filter((m) => !isImage(m) && !isVideo(m) && !isAudio(m)),
         };
-    }, [media.attachments]);
+    }, [media.media]);
 
     return (
         <div className="flex max-w-sm flex-col gap-2">
