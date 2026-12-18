@@ -7,6 +7,7 @@ from src.modules.event_notification import EventNotificationService, get_notific
 
 class ChatEventType(str, Enum):
     CREATE = "chat_created"
+    UPDATE = "chat_update"
     DELETE = "chat_deleted"
 
     def __str__(self):
@@ -28,7 +29,7 @@ class NotificatorChatEvents:
             user_uuids=user_uuids or [],
             notification={
                 "type": event_type.value,
-                "data": { "chat_uuid": chat_uuid },
+                "data": {"chat_uuid": chat_uuid},
             }
         )
 

@@ -11,41 +11,30 @@ class GroupChatNotFoundError(GroupChatError):
         super().__init__(f"Group chat {chat_uuid} not found")
 
 
-class NotFoundUser(GroupChatError):
+class InvalidGroupParticipantsError(GroupChatError):
+    def __init__(self, message: str = "Group chat must have at least 2 participants"):
+        super().__init__(message)
+
+
+class ParticipantAlreadyExistsError(GroupChatError):
+    def __init__(self, user_uuid: str, chat_uuid: str):
+        self.user_uuid = user_uuid
+        self.chat_uuid = chat_uuid
+        super().__init__(f"User {user_uuid} is already a participant of chat {chat_uuid}")
+
+
+class ParticipantNotFoundError(GroupChatError):
+    def __init__(self, user_uuid: str, chat_uuid: str):
+        self.user_uuid = user_uuid
+        self.chat_uuid = chat_uuid
+        super().__init__(f"User {user_uuid} is not a participant of chat {chat_uuid}")
+
+
+class CannotRemoveLastParticipantError(GroupChatError):
     def __init__(self):
-        super().__init__("User not found")
+        super().__init__("Cannot remove the last participant from a group chat")
 
 
-class ChatIsExisting(GroupChatError):
+class GroupChatTitleRequiredError(GroupChatError):
     def __init__(self):
-        super().__init__("The group chat already exists")
-
-
-class GroupNameRequiredError(GroupChatError):
-    def __init__(self):
-        super().__init__("Group name is required")
-
-
-class TooFewParticipantsError(GroupChatError):
-    def __init__(self, minimum: int):
-        super().__init__(f"Group chat must have at least {minimum} participants")
-
-
-class TooManyParticipantsError(GroupChatError):
-    def __init__(self, maximum: int):
-        super().__init__(f"Group chat can have at most {maximum} participants")
-
-
-class UserAlreadyParticipantError(GroupChatError):
-    def __init__(self, user_uuid: str):
-        super().__init__(f"User {user_uuid} is already a participant")
-
-
-class UserNotInGroupError(GroupChatError):
-    def __init__(self, user_uuid: str):
-        super().__init__(f"User {user_uuid} is not a participant of this group")
-
-
-class OwnerCannotLeaveError(GroupChatError):
-    def __init__(self):
-        super().__init__("Owner cannot leave the group without transferring ownership")
+        super().__init__("Group chat title is required")
